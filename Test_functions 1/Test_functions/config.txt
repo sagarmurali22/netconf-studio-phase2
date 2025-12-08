@@ -1,0 +1,741 @@
+    version "3.01A14" sw "6.8.4(0.20)" 
+    configure 
+        access-control 
+            access-list "ACLv4_VRF_3001_3002_QoS" 
+                permit ip any 3.3.1.0/24 set-dscp 40 sequence 10 
+                permit ip any 3.3.2.0/24 set-dscp 24 sequence 20 
+                permit ip any 3.3.3.0/24 sequence 30 
+                permit ip any any dscp 32 set-dscp 32 sequence 40 
+                permit ip any any dscp 24 set-dscp 24 sequence 50 
+                permit ip any any sequence 60 
+            exit
+            access-list ipv6 "ACLv6_VRF_3001_3002_QoS" 
+                permit ip any 1016:3:3:1::/64 set-dscp 40 sequence 10 
+                permit ip any 1016:3:3:2::/64 set-dscp 24 sequence 20 
+                permit ip any 1016:3:3:3::/64 sequence 30 
+                permit ip any any dscp 32 set-dscp 32 sequence 40 
+                permit ip any any dscp 24 set-dscp 24 sequence 50 
+                permit ip any any sequence 60 
+            exit
+        exit
+        echo "Terminal Configuration"
+#       Terminal Configuration
+        terminal 
+            timeout forever 
+        exit
+        echo "System Configuration"
+#       System Configuration
+        system 
+            name "etx2i_oben" 
+            date-and-time 
+                date-format dd-mm-yyyy 
+                zone utc +02:00 
+                echo "NTP (Network Time Protocol)"
+#               NTP (Network Time Protocol)
+                ntp 
+                    server 1 
+                        address ntp1.rd.sce-dcn.net 
+                        no shutdown 
+                    exit
+                    server 2 
+                        address ntp2.rd.sce-dcn.net 
+                        no shutdown 
+                    exit
+                    server 3 
+                        address ntp3.rd.sce-dcn.net 
+                        no shutdown 
+                    exit
+                    server 4 
+                        address ntp4.rd.sce-dcn.net 
+                        no shutdown 
+                    exit
+                    server 5 
+                        address ntp5.rd.sce-dcn.net 
+                        no shutdown 
+                    exit
+                    polling-interval min 2 max 17 
+                exit
+            exit
+            login-message '\r\n======================================================================\r\nThis system is private property of Deutsche Telekom Group.\r\nAny unauthorized access is strictly prohibited and will be prosecuted\r\nto the full extent of applicable local and international law.\r\nDeviceID: <$RD_DEVICEID>\r\n======================================================================\r\n\n' 
+            announcement 'Loginname und PW waren scheinbar richtig...\r\n' 
+            router 
+                vrrp-version 3 
+            exit
+        exit
+        echo "Management configuration"
+#       Management configuration
+        management 
+            echo "SNMP Configuration"
+#           SNMP Configuration
+            snmp 
+                user "MgmtUser" md5-auth des 
+                    authentication key "651EA3DEBB6F9A99A044D2A51DC51743" 
+                    privacy key "651EA3DEBB6F9A99A044D2A51DC51743" 
+                    no shutdown 
+                exit
+                user "TrapUser" md5-auth none 
+                    authentication key "651EA3DEBB6F9A99A044D2A51DC51743" 
+                    no shutdown 
+                exit
+                access-group "MgmtGroup" usm auth-priv 
+                    read-view "MgmtView" 
+                    write-view "" 
+                    notify-view "" 
+                    no shutdown 
+                exit
+                access-group "TrapGroup" usm auth-no-priv 
+                    read-view "" 
+                    write-view "" 
+                    notify-view "internet" 
+                    no shutdown 
+                exit
+                security-to-group usm sec-name "MgmtUser" 
+                    group-name "MgmtGroup" 
+                    no shutdown 
+                exit
+                security-to-group usm sec-name "TrapUser" 
+                    group-name "TrapGroup" 
+                    no shutdown 
+                exit
+                view "MgmtView" 1 
+                    mask 1 
+                    no shutdown 
+                exit
+                target-params "TargParam1" 
+                    message-processing-model snmpv3 
+                    version usm 
+                    security name "TrapUser" level auth-no-priv 
+                    no shutdown 
+                exit
+                target "TargNMS1" 
+                    target-params "TargParam1" 
+                    address udp-dns-domain snmp-tt1.rd.sce-dcn.net 
+                    no shutdown 
+                    tag-list "Port" 
+                exit
+                target "TargNMS2" 
+                    target-params "TargParam1" 
+                    address udp-dns-domain snmp-tt2.rd.sce-dcn.net 
+                    no shutdown 
+                    tag-list "Port" 
+                exit
+                target "TargNMS3" 
+                    target-params "TargParam1" 
+                    address udp-dns-domain snmp-tt3.rd.sce-dcn.net 
+                    no shutdown 
+                    tag-list "unmasked" 
+                exit
+                notify "TrapPort" 
+                    tag "Port" 
+                    bind linkDown 
+                    bind linkUp 
+                    bind sfpRemoved 
+                    bind ethLos 
+                    no shutdown 
+                exit
+            exit
+            dscp 48 
+        exit
+        echo "QoS - Configuration"
+#       QoS - Configuration
+        qos 
+            bandwidth-round-up 
+            envelope-ranks 8 
+            policer-profile "eir100m" 
+                bandwidth eir 100000 ebs 32000 
+            exit
+            echo "Policer Envelope Profile configuration"
+#           Policer Envelope Profile configuration
+            envelope-profile "VO_3002_IMS" 
+                compensation 20 
+                no cf-policy 
+                echo "Envelope CoS Profile configuration"
+#               Envelope CoS Profile configuration
+                cos 0 
+                    bandwidth cir 90000 cir-max 90000 cbs 120000 eir-max 0 coupling-flag 1 
+                exit
+                cos 1 
+                    bandwidth cir 100000 cir-max 100000 cbs 120000 eir-max 100000 coupling-flag 1 
+                exit
+                cos 2 
+                    bandwidth cir 100000 cir-max 100000 cbs 120000 eir-max 100000 coupling-flag 1 
+                exit
+                cos 3 
+                    bandwidth cir 1000 cir-max 1000 cbs 12000 eir-max 1000 coupling-flag 1 
+                exit
+            exit
+            envelope-profile "envp210_600m" 
+                no cf-policy 
+                cos 0 
+                    bandwidth cir 60000 cir-max 60000 cbs 512000 eir-max 0 coupling-flag 1 
+                exit
+                cos 1 
+                    bandwidth cir 120000 cir-max 120000 cbs 512000 eir-max 0 coupling-flag 1 
+                exit
+                cos 2 
+                    bandwidth cir 120000 cir-max 120000 cbs 512000 eir-max 0 coupling-flag 1 
+                exit
+                cos 3 
+                    bandwidth cir-max 0 eir 300000 eir-max 600000 ebs 512000 coupling-flag 1 
+                exit
+            exit
+            shaper-profile "line_rate" 
+                bandwidth cir 980000 cbs 32000 
+            exit
+            shaper-profile "manage" 
+                bandwidth cir 3000 cbs 32000 
+            exit
+            shaper-profile "VLAN_3001" 
+                bandwidth cir 500000 
+            exit
+            shaper-profile "VLAN_3002" 
+                bandwidth cir 100000 
+            exit
+            marking-profile "costopbit1" classification cos color-aware none 
+                mark 0..7 to 2 
+            exit
+            marking-profile "cosmark210" classification cos color-aware none 
+                mark 0 to 5 
+                mark 1 to 4 
+                mark 2 to 3 
+                mark 3..7 to 0 
+            exit
+            echo "COS Mapping Profile Configuration"
+#           COS Mapping Profile Configuration
+            cos-map-profile "VLAN_3002" classification ip-dscp 
+                map 0..23 to-cos 2 
+                map 24 to-cos 1 
+                map 25..39 to-cos 2 
+                map 40 to-cos 0 
+                map 41..47 to-cos 2 
+                map 48 to-cos 3 
+                map 49..63 to-cos 2 
+                non-ip-map to-cos 3 
+            exit
+            cos-map-profile "VLAN_3001" classification ip-dscp 
+                map 0..23 to-cos 2 
+                map 24 to-cos 1 
+                map 25..31 to-cos 2 
+                map 32 to-cos 0 
+                map 33..47 to-cos 2 
+                map 48 to-cos 3 
+                map 49..63 to-cos 2 
+                non-ip-map to-cos 3 
+            exit
+            cos-map-profile "cosmap210" 
+                map 0..2 to-cos 3 
+                map 3 to-cos 2 
+                map 4 to-cos 1 
+                map 5 to-cos 0 
+                map 6..7 to-cos 3 
+            exit
+            cos-map-profile "test" classification ip-precedence 
+                map 0 to-cos 7 
+                map 1 to-cos 6 
+                map 2 to-cos 5 
+                map 3 to-cos 4 
+                map 4 to-cos 3 
+                map 5 to-cos 2 
+                map 6 to-cos 1 
+                map 7 to-cos 7 
+            exit
+            queue-block-profile "4_strict" 
+                queue 0 
+                    scheduling strict 
+                exit
+                queue 1 
+                    scheduling strict 
+                exit
+                queue 2 
+                    scheduling strict 
+                exit
+                queue 3 
+                    scheduling strict 
+                exit
+            exit
+            queue-block-profile "VLAN_3001" 
+                queue 0 
+                    scheduling wfq 45 
+                exit
+                queue 1 
+                    scheduling wfq 45 
+                exit
+                queue 2 
+                    scheduling wfq 10 
+                exit
+                queue 3 
+                    scheduling wfq 3 
+                exit
+            exit
+            queue-block-profile "VLAN_3002" 
+                queue 0 
+                    scheduling strict 
+                exit
+                queue 1 
+                    scheduling wfq 5 
+                exit
+                queue 2 
+                    scheduling wfq 5 
+                exit
+                queue 3 
+                    scheduling wfq 3 
+                exit
+            exit
+            queue-block-profile "Scheduling2" 
+                queue 0 
+                    scheduling strict 
+                exit
+                queue 1 
+                    scheduling strict 
+                exit
+                queue 2 
+                    scheduling strict 
+                exit
+                queue 3 
+                    scheduling strict 
+                exit
+            exit
+            echo "Queue Group Configuration"
+#           Queue Group Configuration
+            queue-group-profile "PortNNI1" 
+                queue-block 1/1 
+                    profile "Scheduling2" 
+                exit
+                queue-block 0/1 
+                    name "MGMT" 
+                    profile "4_strict" 
+                    bind queue 0 queue-block 1/1 
+                    shaper profile "manage" 
+                exit
+                queue-block 0/2 
+                    name "EVCS" 
+                    profile "4_strict" 
+                    bind queue 3 queue-block 1/1 
+                    shaper profile "line_rate" 
+                exit
+                queue-block 0/3 
+                    name "DATA" 
+                    profile "VLAN_3001" 
+                    bind queue 1 queue-block 1/1 
+                    shaper profile "VLAN_3001" 
+                exit
+                queue-block 0/4 
+                    name "VOICE" 
+                    profile "VLAN_3002" 
+                    bind queue 2 queue-block 1/1 
+                    shaper profile "VLAN_3002" 
+                exit
+            exit
+        exit
+        echo "Port Configuration"
+#       Port Configuration
+        port 
+            echo "Ethernet - Port Configuration"
+#           Ethernet - Port Configuration
+            ethernet 0/1 
+                name "WAN_1" 
+                no auto-negotiation sfp 
+                auto-negotiation rj45 
+                egress-mtu 9130 
+                queue-group profile "PortNNI1" 
+            exit
+            ethernet 0/3 
+                name "UNI_1" 
+                egress-mtu 9130 
+            exit
+            ethernet 0/4 
+                name "UNI_2" 
+                no auto-negotiation sfp 
+                auto-negotiation rj45 
+                egress-mtu 9130 
+            exit
+            echo "Service Virtual Interface- Port Configuration"
+#           Service Virtual Interface- Port Configuration
+            svi 3 
+                name "DHCP_management" 
+                no shutdown 
+            exit
+            svi 7 
+                name "for_PPPoE" 
+                no shutdown 
+            exit
+            svi 10 
+                name "NNI_3001" 
+                no shutdown 
+            exit
+            svi 11 
+                name "NNI_3002" 
+                no shutdown 
+            exit
+            svi 20 
+                name "UNI_3001_3002" 
+                no shutdown 
+            exit
+            svi 50 
+                name "Bridge_Test" 
+                no shutdown 
+            exit
+            svi 96 
+                no shutdown 
+            exit
+            echo "PPP - Port Configuration"
+#           PPP - Port Configuration
+            ppp 1 
+                name "PPP 1" 
+                bind svi 7 
+                chap-hostname "dummy" 
+                chap-password "A164B6F627B5D330" hash 
+                pap-username "dummy" password "A164B6F627B5D330" hash 
+                no refuse-no-auth 
+            exit
+        exit
+        echo "Bridge Configuration"
+#       Bridge Configuration
+        bridge 1 
+            name "BRIDGE 1" 
+            echo "Bridge Port Configuration"
+#           Bridge Port Configuration
+            port 1 
+                no shutdown 
+            exit
+            port 2 
+                no shutdown 
+            exit
+            port 3 
+                no shutdown 
+            exit
+        exit
+        echo "Flows Configuration"
+#       Flows Configuration
+        flows 
+            echo "Classifier Profile Configuration"
+#           Classifier Profile Configuration
+            classifier-profile "mng_untagged" match-any 
+                match untagged 
+            exit
+            classifier-profile "mng_all" match-any 
+                match all 
+            exit
+            classifier-profile "pppoe_v_7" match-any 
+                match vlan 7 
+            exit
+            classifier-profile "dhcp_v_3" match-any 
+                match vlan 3 
+            exit
+            classifier-profile "NNI_3001_in" match-any 
+                match vlan 3001 
+            exit
+            classifier-profile "NNI_out" match-any 
+                match untagged 
+            exit
+            classifier-profile "NNI_3002_in" match-any 
+                match vlan 3002 
+            exit
+            classifier-profile "UNI_in" match-any 
+                match untagged 
+            exit
+            classifier-profile "UNI_out" match-any 
+                match all 
+            exit
+            classifier-profile "EVPL_3045" match-any 
+                match vlan 51 
+            exit
+            classifier-profile "S_3045" match-any 
+                match vlan 3045 
+            exit
+            classifier-profile "EVPL_3044" match-any 
+                match vlan 50 
+            exit
+            classifier-profile "S_3044" match-any 
+                match vlan 3044 
+            exit
+            echo "Flow Configuration"
+#           Flow Configuration
+            flow "mng_access_default_in" 
+                classifier "mng_untagged" 
+                no policer 
+                ingress-port ethernet 0/101 
+                egress-port svi 96 
+                no shutdown 
+            exit
+            flow "mng_access_default_out" 
+                classifier "mng_all" 
+                no policer 
+                ingress-port svi 96 
+                egress-port ethernet 0/101 
+                no shutdown 
+            exit
+            flow "inband_in" 
+                classifier "dhcp_v_3" 
+                no policer 
+                vlan-tag pop vlan 
+                ingress-port ethernet 0/1 
+                egress-port svi 3 
+                no shutdown 
+            exit
+            flow "inband_out" 
+                classifier "mng_all" 
+                policer profile "Policer1" 
+                vlan-tag push vlan 3 p-bit fixed 6 
+                ingress-port svi 3 
+                egress-port ethernet 0/1 queue 0 block 0/2 
+                no shutdown 
+            exit
+            flow "ppp_in" 
+                classifier "pppoe_v_7" 
+                no policer 
+                vlan-tag pop vlan 
+                ingress-port ethernet 0/1 
+                egress-port svi 7 
+                no shutdown 
+            exit
+            flow "ppp_out" 
+                classifier "mng_all" 
+                policer profile "Policer1" 
+                vlan-tag push vlan 7 p-bit fixed 6 
+                ingress-port svi 7 
+                egress-port ethernet 0/1 queue 0 block 0/1 
+                no shutdown 
+            exit
+            flow "UNI_3001_3002_in" 
+                classifier "UNI_in" 
+                no policer 
+                ingress-port ethernet 0/4 
+                egress-port svi 20 
+                no shutdown 
+            exit
+            flow "UNI_3001_3002_out" 
+                classifier "UNI_out" 
+                no policer 
+                ingress-port svi 20 
+                egress-port ethernet 0/4 queue 0 block 0/2 
+                no shutdown 
+            exit
+            flow "NNI_3001_in" 
+                classifier "NNI_3001_in" 
+                no policer 
+                vlan-tag pop vlan 
+                ingress-port ethernet 0/1 
+                egress-port svi 10 
+                no shutdown 
+            exit
+            flow "NNI_3002_in" 
+                classifier "NNI_3002_in" 
+                no policer 
+                vlan-tag pop vlan 
+                ingress-port ethernet 0/1 
+                egress-port svi 11 
+                no shutdown 
+            exit
+            flow "NNI_3001_out" 
+                classifier "NNI_out" 
+                cos-mapping profile "VLAN_3001" 
+                no policer 
+                multi-cos-counters 0..7 
+                vlan-tag push vlan 3001 p-bit profile "costopbit1" 
+                ingress-port svi 10 
+                egress-port ethernet 0/1 queue-map-profile "q-map-for-cos" block 0/3 
+                no shutdown 
+            exit
+            flow "NNI_3002_out" 
+                classifier "NNI_out" 
+                cos-mapping profile "VLAN_3002" 
+                policer envelope "VO_3002_IMS" 
+                vlan-tag push vlan 3002 p-bit profile "costopbit1" 
+                ingress-port svi 11 
+                egress-port ethernet 0/1 queue-map-profile "q-map-for-cos" block 0/4 
+                no shutdown 
+            exit
+            flow "MCOS_3044_out" 
+                classifier "S_3044" 
+                no policer 
+                vlan-tag pop vlan 
+                ingress-port ethernet 0/1 
+                egress-port ethernet 0/3 queue 0 block 0/1 
+                no shutdown 
+            exit
+            flow "SCOS_3045_out" 
+                classifier "S_3045" 
+                no policer 
+                vlan-tag pop vlan 
+                ingress-port ethernet 0/1 
+                egress-port ethernet 0/3 queue 0 block 0/1 
+                no shutdown 
+            exit
+            flow "SCOS_3045_in" 
+                classifier "EVPL_3045" 
+                policer profile "eir100m" 
+                vlan-tag push vlan 3445 p-bit fixed 0 
+                ingress-port ethernet 0/3 
+                egress-port ethernet 0/1 queue 3 block 0/2 
+                no shutdown 
+            exit
+            flow "MCOS_3044_in" 
+                classifier "EVPL_3044" 
+                cos-mapping profile "cosmap210" 
+                policer envelope "envp210_600m" 
+                vlan-tag push vlan 3044 p-bit profile "cosmark210" 
+                ingress-port ethernet 0/3 
+                egress-port ethernet 0/1 queue-map-profile "q-map-for-cos" block 0/2 
+                no shutdown 
+            exit
+            flow "Bridge_UNI1_in" 
+                shutdown 
+                policer profile "Policer1" 
+            exit
+        exit
+        router 1 
+            name "Router_Management" 
+            dhcp-client 
+                vendor-class-id name "vcid_RAD-ETX-2i-B" 
+            exit
+            interface 3 
+                bind svi 3 
+                dhcp 
+                dhcp-client 
+                    client-id id "clid_RAD-ETX-2i-B" 
+                exit
+                no shutdown 
+            exit
+            interface 10 
+                dhcp-client 
+                    client-id mac 
+                exit
+                shutdown 
+            exit
+            interface 31 
+                bind svi 96 
+                dhcp-client 
+                    client-id mac 
+                exit
+                no shutdown 
+            exit
+        exit
+        router 7 
+            name "Router_ppp" 
+            interface 7 
+                bind ppp 1 
+                management-access allow-ping 
+                dhcp-client 
+                    client-id mac 
+                exit
+                no shutdown 
+            exit
+        exit
+        router 10 
+            name "VRF_3001_3002" 
+            interface 1 loopback 
+                address 10.41.4.148/32 
+                address 10.41.4.193/32 
+                address 2003:4:f007:a013::10/128 
+                address 2003:4:f007:a013::27/128 
+                name "LO_3001_3002" 
+                no shutdown 
+            exit
+            interface 10 
+                address 10.41.3.2/30 
+                address fc00:1::2/64 
+                name "NNI_3001" 
+                bind svi 10 
+                dhcp-client 
+                    client-id mac 
+                exit
+                no shutdown 
+            exit
+            interface 11 
+                address 10.41.2.78/30 
+                address fc00:2::2/64 
+                name "NNI_3002" 
+                bind svi 11 
+                dhcp-client 
+                    client-id mac 
+                exit
+                no shutdown 
+            exit
+            interface 20 
+                address 10.41.15.2/28 
+                address 3301::2/64 
+                name "UNI_3001_3002" 
+                bind svi 20 
+                dhcp-client 
+                    client-id mac 
+                exit
+                access-group "ACLv4_VRF_3001_3002_QoS" in ipv4 
+                access-group "ACLv6_VRF_3001_3002_QoS" in ipv6 
+                echo "VRRP group configuration"
+#               VRRP group configuration
+                vrrp 44 ipv4 
+                    description "Virtual router IPv4 group #44" 
+                    priority 254 
+                    ip 10.41.15.1 
+                    no shutdown 
+                exit
+                vrrp 55 ipv4 
+                    description "Virtual router IPv4 group #55" 
+                    priority 253 
+                    ip 10.41.15.5 
+                    no shutdown 
+                exit
+                vrrp 66 ipv6 
+                    description "Virtual router IPv6 group #66" 
+                    priority 254 
+                    ip 3301::1 
+                    no shutdown 
+                exit
+                vrrp 77 ipv6 
+                    description "Virtual router IPv6 group #77" 
+                    priority 253 
+                    ip 3301::5 
+                    no shutdown 
+                exit
+                no shutdown 
+            exit
+            static-route 0.0.0.0/0 address 10.41.3.1 metric 1 
+            static-route 3.3.1.0/24 address 10.41.2.77 metric 1 
+            static-route 3.3.2.0/24 address 10.41.2.77 metric 1 
+            static-route 3.3.3.0/24 address 10.41.2.77 metric 1 
+            static-route ::/0 address fc00:1::1 metric 1 
+            static-route 1016:3:3:1::/64 address fc00:2::1 metric 1 
+            static-route 1016:3:3:2::/64 address fc00:2::1 metric 1 
+            static-route 1016:3:3:3::/64 address fc00:2::1 metric 1 
+        exit
+    exit
+
+    configure 
+        oam 
+            echo "OAM CFM Configuration"
+#           OAM CFM Configuration
+            cfm 
+                maintenance-domain 10 
+                    md-level 2 
+                    no name 
+                    maintenance-association 3001 
+                        name string "DEU.DTAG.BNG4P100_3001" 
+                        mep 100 
+                            bind ethernet 0/1 
+                            flow uni-direction rx "NNI_3001_in" 
+                            flow uni-direction tx "NNI_3001_out" 
+                            queue fixed 0 block 0/1 
+                            remote-mep 320 
+                            ccm-priority 6 
+                            client-md-level 3 
+                            no shutdown 
+                        exit
+                    exit
+                    maintenance-association 3002 
+                        name string "DEU.DTAG.BNG4P100_3002" 
+                        mep 100 
+                            bind ethernet 0/1 
+                            flow uni-direction rx "NNI_3002_in" 
+                            flow uni-direction tx "NNI_3002_out" 
+                            queue fixed 0 block 0/1 
+                            remote-mep 320 
+                            ccm-priority 6 
+                            client-md-level 3 
+                            no shutdown 
+                        exit
+                    exit
+                exit
+            exit
+        exit
+    exit

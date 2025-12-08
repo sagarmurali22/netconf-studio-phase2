@@ -1,0 +1,10 @@
+# NACM Testing Framework Requirements
+
+# NETCONF client library
+ncclient>=0.6.13
+
+# XML processing (usually included with Python, but listed for completeness)
+# lxml>=4.9.0  # Optional: for advanced XML processing if needed
+
+# Note: Python 3.7+ is required
+
