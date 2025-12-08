@@ -18,27 +18,31 @@ class SingleRpcWorker(QThread):
     finished_signal = Signal(str) # Report path
     error_signal = Signal(str)
 
-    def __init__(self, rpc_name, payload, customer_name, suite_name):
+    def __init__(self, rpc_xml_text, conn_settings, customer_name, suite_name, mode="manual"):
         super().__init__()
-        self.rpc_name = rpc_name
-        self.payload = payload
+        self.rpc_xml_text = rpc_xml_text
+        self.conn_settings = conn_settings
         self.customer_name = customer_name
         self.suite_name = suite_name
+        self.mode = mode
 
     def run(self):
         try:
-            cfg = ConfigManager.load_connection_settings()
-            if not cfg.get("host"):
+            if not self.conn_settings.get("host"):
                 self.error_signal.emit("Connection details missing.")
                 return
+            
+            if not self.rpc_xml_text or not self.rpc_xml_text.strip():
+                 self.error_signal.emit("RPC XML content is empty.")
+                 return
 
-            self.log_signal.emit(f"Connecting to {cfg['host']}...")
+            self.log_signal.emit(f"Connecting to {self.conn_settings['host']}...")
             
             client = NETCONFClient(
-                host=cfg['host'],
-                port=cfg['port'],
-                username=cfg['username'],
-                password=cfg['password'],
+                host=self.conn_settings['host'],
+                port=self.conn_settings['port'],
+                username=self.conn_settings['username'],
+                password=self.conn_settings['password'],
                 hostkey_verify=False
             )
             
@@ -46,13 +50,15 @@ class SingleRpcWorker(QThread):
                 self.error_signal.emit("Connection failed.")
                 return
             
-            self.log_signal.emit(f"Sending RPC: {self.rpc_name}")
+            self.log_signal.emit(f"Sending RPC ({self.mode} mode)")
             
-            # Construct a test case dict for runner
+            # Construct test case for runner 
+            # Crucial: rpc_type="raw-rpc" ensures raw XML handling in backend
             test_case = {
-                "name": self.rpc_name,
-                "rpc_payload": self.payload,
-                # "expected_result": "access-granted" # Optional, we just want to run it
+                "name": "Single RPC Execution",
+                "rpc_type": "raw-rpc",
+                "rpc_payload": self.rpc_xml_text,
+                "description": f"Manual run for {self.customer_name}"
             }
             
             runner = TestRunner(client)
@@ -62,7 +68,7 @@ class SingleRpcWorker(QThread):
             
             self.result_signal.emit(result)
             
-            # Generate Single Report
+            # Generate Report
             timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
             report_filename = f"single_test_report_{timestamp}.html"
             output_path = os.path.join("reports", report_filename)
@@ -70,8 +76,8 @@ class SingleRpcWorker(QThread):
             context = {
                 "customer": self.customer_name,
                 "suite": self.suite_name,
-                "device": f"{cfg['host']}:{cfg['port']}",
-                "user": cfg['username']
+                "device": f"{self.conn_settings['host']}:{self.conn_settings['port']}",
+                "user": self.conn_settings['username']
             }
             
             full_path = html_report_generator.generate_html_report([result], output_path, context)
@@ -140,7 +146,7 @@ class SingleRpcPage(QWidget):
         req_layout.addWidget(QLabel("RPC Request (Editable)"))
         
         self.req_editor = QTextEdit()
-        self.req_editor.setObjectName("Console") # Reuse styling
+        self.req_editor.setObjectName("Console") 
         req_layout.addWidget(self.req_editor)
         
         # Right: Response
@@ -210,7 +216,7 @@ class SingleRpcPage(QWidget):
 
     def load_rpc_payload(self):
         idx = self.combo_rpc.currentIndex()
-        if idx <= 0: return # First item is placeholder
+        if idx <= 0: return 
         
         test = self.loaded_tests[idx - 1]
         payload = test.get('rpc_payload', '')
@@ -222,6 +228,11 @@ class SingleRpcPage(QWidget):
             QMessageBox.warning(self, "Warning", "RPC Payload is empty.")
             return
 
+        cfg = ConfigManager.load_connection_settings()
+        if not cfg.get("host"):
+            QMessageBox.critical(self, "Error", "Connection Settings missing.")
+            return
+
         self.btn_run.setEnabled(False)
         self.progress.show()
         self.res_viewer.setPlainText("Sending...")
@@ -229,12 +240,18 @@ class SingleRpcPage(QWidget):
         self.btn_open_report.hide()
         
         customer = self.combo_customer.currentText()
+        # rpc_name for reporting purposes
         rpc_name = self.combo_rpc.currentText()
         if rpc_name == "Select RPC...": rpc_name = "Manual RPC"
-        
         suite = f"{customer} Suite" if customer else "Single RPC"
         
-        self.worker = SingleRpcWorker(rpc_name, payload, customer, suite)
+        self.worker = SingleRpcWorker(
+            rpc_xml_text=payload,
+            conn_settings=cfg,
+            customer_name=customer,
+            suite_name=suite,
+            mode="manual"
+        )
         self.worker.result_signal.connect(self.on_result)
         self.worker.finished_signal.connect(self.on_finished)
         self.worker.error_signal.connect(self.on_error)

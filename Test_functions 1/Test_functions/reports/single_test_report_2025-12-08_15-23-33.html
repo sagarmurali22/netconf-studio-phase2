@@ -347,7 +347,7 @@
         <header>
             <div>
                 <h1>NACM Test Report</h1>
-                <div class="meta">Generated: 2025-12-08 14:07:09</div>
+                <div class="meta">Generated: 2025-12-08 15:23:33</div>
             </div>
         </header>
         
@@ -372,7 +372,7 @@
                 <p>Total Tests</p>
             </div>
             <div class="card bg-granted">
-                <h2>1</h2>
+                <h2>0</h2>
                 <p>Granted</p>
             </div>
             <div class="card bg-denied">
@@ -380,7 +380,7 @@
                 <p>Denied</p>
             </div>
             <div class="card bg-failed">
-                <h2>0</h2>
+                <h2>1</h2>
                 <p>Failed</p>
             </div>
         </div>
@@ -407,29 +407,67 @@
             </thead>
             <tbody>
 
-                    <tr class="status-granted">
+                    <tr class="status-failed">
                         <td>1</td>
-                        <td>Edit-Config: Create Classifier Profiles CLASSIFIER_1749 and CLASSIFIER_600</td>
+                        <td>Single RPC Execution</td>
                         <td><code>Not specified</code></td>
                         <td>
-                            <span class="badge badge-granted">GRANTED</span>
-                            
+                            <span class="badge badge-failed">FAILED</span>
+                            <div class="error-inline">Error: Invalid tag name &#x27;&lt;flow xmlns=&quot;http://rad.co...</div>
                         </td>
                         <td class="col-actions">
                             <button class="view-log-btn" onclick="openModal(1)">View Logs</button>
                             
                             <!-- Hidden Log Content for Modal -->
                             <div id="log-1" class="log-storage">
-                                <h3 style="margin-top:0;">Edit-Config: Create Classifier Profiles CLASSIFIER_1749 and CLASSIFIER_600</h3>
+                                <h3 style="margin-top:0;">Single RPC Execution</h3>
                                 <div style="margin-bottom: 20px;">
-                                    <span class="badge badge-granted">GRANTED</span>
+                                    <span class="badge badge-failed">FAILED</span>
                                 </div>
                                 
                                 <div>
                                     <span class="label">RPC Request</span>
                                     <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
                                 </div>
-                                <pre></pre>
+                                <pre>&lt;flow xmlns=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;
+              &lt;flow-name&gt;v600_ntoc&lt;/flow-name&gt;
+              &lt;shutdown&gt;false&lt;/shutdown&gt;
+              &lt;policer xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; ns0:operation=&quot;delete&quot;/&gt;
+              &lt;classifier&gt;CLASSIFIER_600&lt;/classifier&gt;
+              &lt;vlan-tag&gt;
+                &lt;pop/&gt;
+              &lt;/vlan-tag&gt;
+              &lt;ingress-port&gt;
+                &lt;ethernet&gt;
+                  &lt;port-index&gt;io-1/1&lt;/port-index&gt;
+                &lt;/ethernet&gt;
+              &lt;/ingress-port&gt;
+              &lt;egress-port&gt;
+                &lt;ethernet&gt;
+                  &lt;port-index&gt;io-1/8&lt;/port-index&gt;
+                  &lt;select-queue&gt;
+                    &lt;queue-map-profile&gt;
+                      &lt;queue-map-profile-name&gt;CosProfile1&lt;/queue-map-profile-name&gt;
+                      &lt;queue-block-id&gt;0/1&lt;/queue-block-id&gt;
+                    &lt;/queue-map-profile&gt;
+                  &lt;/select-queue&gt;
+                &lt;/ethernet&gt;
+              &lt;/egress-port&gt;
+              &lt;service-name&gt;FA/VLXP/303805//SN/_001&lt;/service-name&gt;
+              &lt;pm-collection&gt;
+                &lt;collection-mode&gt;
+                  &lt;interval&gt;
+                    &lt;seconds&gt;900&lt;/seconds&gt;
+                  &lt;/interval&gt;
+                &lt;/collection-mode&gt;
+              &lt;/pm-collection&gt;
+            &lt;/flow&gt;
+          &lt;/flows&gt;
+        &lt;/configure&gt;
+      &lt;/root&gt;
+    &lt;/config&gt;
+  &lt;/edit-config&gt;
+&lt;/rpc&gt;</pre>
                                 
                                 <div>
                                     <span class="label">RPC Reply</span>
@@ -437,7 +475,7 @@
                                 </div>
                                 <pre></pre>
                                 
-                                
+                                <div class="error-detail-box"><strong>Error Details:</strong><br>Invalid tag name &#x27;&lt;flow xmlns=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;\n              &lt;flow-name&gt;v600_ntoc&lt;/flow-name&gt;\n              &lt;shutdown&gt;false&lt;/shutdown&gt;\n              &lt;policer xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; ns0:operation=&quot;delete&quot;/&gt;\n              &lt;classifier&gt;CLASSIFIER_600&lt;/classifier&gt;\n              &lt;vlan-tag&gt;\n                &lt;pop/&gt;\n              &lt;/vlan-tag&gt;\n              &lt;ingress-port&gt;\n                &lt;ethernet&gt;\n                  &lt;port-index&gt;io-1/1&lt;/port-index&gt;\n                &lt;/ethernet&gt;\n              &lt;/ingress-port&gt;\n              &lt;egress-port&gt;\n                &lt;ethernet&gt;\n                  &lt;port-index&gt;io-1/8&lt;/port-index&gt;\n                  &lt;select-queue&gt;\n                    &lt;queue-map-profile&gt;\n                      &lt;queue-map-profile-name&gt;CosProfile1&lt;/queue-map-profile-name&gt;\n                      &lt;queue-block-id&gt;0/1&lt;/queue-block-id&gt;\n                    &lt;/queue-map-profile&gt;\n                  &lt;/select-queue&gt;\n                &lt;/ethernet&gt;\n              &lt;/egress-port&gt;\n              &lt;service-name&gt;FA/VLXP/303805//SN/_001&lt;/service-name&gt;\n              &lt;pm-collection&gt;\n                &lt;collection-mode&gt;\n                  &lt;interval&gt;\n                    &lt;seconds&gt;900&lt;/seconds&gt;\n                  &lt;/interval&gt;\n                &lt;/collection-mode&gt;\n              &lt;/pm-collection&gt;\n            &lt;/flow&gt;\n          &lt;/flows&gt;\n        &lt;/configure&gt;\n      &lt;/root&gt;\n    &lt;/config&gt;\n  &lt;/edit-config&gt;\n&lt;/rpc&gt;&#x27;</div>
                             </div>
                         </td>
                     </tr>

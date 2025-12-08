@@ -681,13 +681,29 @@ class NETCONFClient:
                     if hasattr(e.rpc_error, 'data_ele'):
                         error_reply = ET.tostring(e.rpc_error.data_ele, encoding='unicode')
                     elif hasattr(e.rpc_error, 'xml'):
-                        error_reply = str(e.rpc_error.xml)
+                        # Check if it's an Element (lxml or standard ET)
+                        if hasattr(e.rpc_error.xml, 'tag'):
+                             try:
+                                from lxml import etree as lxml_etree
+                                error_reply = lxml_etree.tostring(e.rpc_error.xml, encoding='unicode')
+                             except:
+                                error_reply = ET.tostring(e.rpc_error.xml, encoding='unicode')
+                        else:
+                            error_reply = str(e.rpc_error.xml)
                     else:
                         error_reply = str(e.rpc_error)
                 except:
                     error_reply = str(e)
             elif hasattr(e, 'xml'):
-                error_reply = str(e.xml)
+                 # Check if it's an Element
+                if hasattr(e.xml, 'tag'):
+                     try:
+                        from lxml import etree as lxml_etree
+                        error_reply = lxml_etree.tostring(e.xml, encoding='unicode')
+                     except:
+                        error_reply = ET.tostring(e.xml, encoding='unicode')
+                else:
+                    error_reply = str(e.xml)
             else:
                 error_reply = str(e)
             
