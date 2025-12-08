@@ -63,7 +63,7 @@ def generate_html_report(
             color: #333;
         }}
         .container {{
-            max-width: 1200px;
+            max-width: 1400px; /* Increased for better full-width experience */
             margin: 0 auto;
             background-color: #fff;
             padding: 20px;
@@ -120,28 +120,52 @@ def generate_html_report(
         .card h2 {{ margin: 0; font-size: 2.5em; }}
         .card p {{ margin: 5px 0 0 0; opacity: 0.9; }}
 
+        /* Action Buttons */
+        .actions {{
+            margin-bottom: 15px;
+            text-align: right;
+        }}
+        .btn {{
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }}
+        .btn:hover {{ background-color: #2980b9; }}
+        .btn-secondary {{ background-color: #95a5a6; }}
+        .btn-secondary:hover {{ background-color: #7f8c8d; }}
+
         /* Table Styles */
         table {{
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
+            margin-top: 10px;
             table-layout: fixed; /* Helps with layout stability */
         }}
         th, td {{
-            padding: 10px 12px;
+            padding: 12px 15px;
             text-align: left;
             border-bottom: 1px solid #e5e5e5;
             word-wrap: break-word;
+            vertical-align: top; /* Ensure alignment */
         }}
         th {{
             background-color: #f8f9fa;
             font-weight: 600;
             color: #2c3e50;
         }}
-        tr {{
-            vertical-align: top;
+        
+        /* Striping */
+        tbody tr:nth-child(even) {{
+            background-color: #f9f9f9;
         }}
-        tr:hover {{ background-color: #f9f9f9; }}
+        tbody tr:hover {{
+            background-color: #f1f1f1;
+        }}
         
         /* Badges */
         .badge {{
@@ -159,72 +183,95 @@ def generate_html_report(
         
         /* Details Section */
         details {{
-            width: 100%;
             display: block;
-            margin-top: 10px;
+            width: 100%;
         }}
         summary {{
             color: #3498db;
             font-weight: 500;
             cursor: pointer;
             outline: none;
+            margin-bottom: 5px;
         }}
-        .details-container {{
+        
+        /* Log Panel - Full Width styling */
+        .log-panel {{
             width: 100%;
-            max-width: 100%; 
+            max-width: 100%;
+            overflow-x: auto;
             background-color: #f8f9fa;
-            padding: 15px;
             border-radius: 4px;
             margin-top: 10px;
             border-left: 4px solid #3498db;
             box-sizing: border-box;
+            padding: 15px;
         }}
+        
         pre {{
-            white-space: pre-wrap;
+            white-space: pre-wrap;       /* Wrap text */
+            word-wrap: break-word;       /* Break long words */
             overflow-x: auto;
             max-width: 100%;
-            border-radius: 8px;
+            border-radius: 6px;
             padding: 12px;
             background: #1e1e1e;
             color: #f8f8f2;
-            margin: 5px 0 15px 0;
-            font-size: 0.9em;
-            position: relative;
+            margin: 5px 0 20px 0;
+            font-size: 0.85em;
+            font-family: 'Consolas', 'Monaco', monospace;
         }}
+        
         .label {{
             font-weight: bold;
-            color: #7f8c8d;
+            color: #555;
             font-size: 0.85em;
             text-transform: uppercase;
             margin-bottom: 5px;
             display: inline-block;
         }}
+        
         .copy-btn {{
-            background-color: #4b4b4b;
-            color: white;
-            border: none;
+            background-color: #e0e0e0;
+            color: #333;
+            border: 1px solid #ccc;
             border-radius: 4px;
-            padding: 4px 8px;
-            font-size: 0.8em;
+            padding: 2px 8px;
+            font-size: 0.75em;
             cursor: pointer;
             margin-left: 10px;
-            transition: background 0.2s;
+            vertical-align: middle;
+            transition: all 0.2s;
         }}
         .copy-btn:hover {{
-            background-color: #666;
+            background-color: #d0d0d0;
+            border-color: #bbb;
         }}
+        
         .error-inline {{
-            color: #d35400;
-            font-size: 0.9em;
-            margin-top: 5px;
-            font-weight: 500;
+            color: #c0392b;
+            font-size: 0.85em;
+            margin-top: 6px;
+            background-color: #fdeaea;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            border: 1px solid #fadbd8;
+        }}
+        
+        .error-detail-box {{
+            background-color: #fdeaea;
+            color: #c0392b;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #fadbd8;
+            margin-top: 10px;
         }}
         
         /* Column Widths */
-        .col-id {{ width: 50px; }}
-        .col-name {{ width: 30%; }}
-        .col-exp {{ width: 15%; }}
-        .col-status {{ width: 20%; }}
+        .col-id {{ width: 60px; }}
+        .col-name {{ width: 25%; }}
+        .col-exp {{ width: 12%; }}
+        .col-status {{ width: 18%; }}
         .col-details {{ width: auto; }}
         
     </style>
@@ -234,10 +281,18 @@ def generate_html_report(
         if (!el) return;
         const text = el.innerText;
         navigator.clipboard.writeText(text).then(function() {{
-            alert('Copied to clipboard!');
+            // Optional: visual feedback
         }}, function(err) {{
             console.error('Could not copy text: ', err);
         }});
+    }}
+    
+    function expandAll() {{
+        document.querySelectorAll('details').forEach(d => d.open = true);
+    }}
+    
+    function collapseAll() {{
+        document.querySelectorAll('details').forEach(d => d.open = false);
     }}
     </script>
 </head>
@@ -277,6 +332,11 @@ def generate_html_report(
                 <h2>{failed}</h2>
                 <p>Failed</p>
             </div>
+        </div>
+        
+        <div class="actions">
+            <button class="btn btn-secondary" onclick="expandAll()">Expand All Logs</button>
+            <button class="btn btn-secondary" onclick="collapseAll()">Collapse All Logs</button>
         </div>
         
         <h2>Test Details</h2>
@@ -328,9 +388,9 @@ def generate_html_report(
                 # For inline display, grab first line
                 if error_msg:
                     first_line = error_msg.split('\\n')[0]
-                    # Cap length if crazy long
-                    if len(first_line) > 80:
-                        first_line = first_line[:77] + "..."
+                    # Cap length 
+                    if len(first_line) > 60:
+                        first_line = first_line[:57] + "..."
                     error_short = first_line
             
             # IDs for clipboard
@@ -344,12 +404,12 @@ def generate_html_report(
                         <td><code>{expected}</code></td>
                         <td>
                             <span class="badge {badge_class}">{status_text}</span>
-                            {f'<div class="error-inline">(Error: {error_short})</div>' if (status_text == "FAILED" and error_short) else ''}
+                            {f'<div class="error-inline">Error: {error_short}</div>' if (status_text == "FAILED" and error_short) else ''}
                         </td>
                         <td>
                             <details>
                                 <summary>Show Logs</summary>
-                                <div class="details-container">
+                                <div class="log-panel">
                                     <div>
                                         <span class="label">RPC Request</span>
                                         <button class="copy-btn" onclick="copyToClipboard('{req_id}')">Copy</button>
@@ -362,7 +422,7 @@ def generate_html_report(
                                     </div>
                                     <pre id="{res_id}">{reply_payload}</pre>
                                     
-                                    {f'<div style="color:#c0392b; margin-top:10px;"><strong>Error Details:</strong> {error_msg}</div>' if error_msg else ''}
+                                    {f'<div class="error-detail-box"><strong>Error Details:</strong><br>{error_msg}</div>' if error_msg else ''}
                                 </div>
                             </details>
                         </td>
