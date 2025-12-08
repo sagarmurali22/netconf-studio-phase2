@@ -1,0 +1,2767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NACM Test Report</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        header {
+            border-bottom: 2px solid #eee;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1 { margin: 0; color: #2c3e50; }
+        .meta { color: #7f8c8d; font-size: 0.9em; }
+        
+        .context-box {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .context-item {
+            margin: 5px 15px 5px 0;
+        }
+        .context-label {
+            font-weight: bold;
+            color: #555;
+            margin-right: 5px;
+            text-transform: uppercase;
+            font-size: 0.85em;
+        }
+        
+        /* Summary Section */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .card {
+            padding: 20px;
+            border-radius: 6px;
+            color: white;
+            text-align: center;
+        }
+        .bg-total { background-color: #34495e; }
+        .bg-granted { background-color: #27ae60; }
+        .bg-denied { background-color: #c0392b; }
+        .bg-failed { background-color: #f39c12; }
+        
+        .card h2 { margin: 0; font-size: 2.5em; }
+        .card p { margin: 5px 0 0 0; opacity: 0.9; }
+
+        /* Filter Buttons & Actions */
+        .controls {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: spave-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .filters {
+            flex-grow: 1;
+        }
+        .filter-btn {
+            background-color: #e0e0e0;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-right: 5px;
+            color: #555;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover { background-color: #d0d0d0; }
+        .filter-btn.active {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e5e5e5;
+            word-wrap: break-word;
+            vertical-align: top;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        /* Striping */
+        tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        /* Badges */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+        .badge-granted { background-color: #27ae60; }
+        .badge-denied { background-color: #c0392b; }
+        .badge-failed { background-color: #f39c12; }
+        
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #999;
+            background: none;
+            border: none;
+        }
+        .close-modal:hover { color: #333; }
+        
+        .view-log-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+        .view-log-btn:hover { background-color: #2980b9; }
+        
+        /* Hidden content for modal */
+        .log-storage { display: none; }
+        
+        /* Log Content Styling */
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-x: auto;
+            max-width: 100%;
+            border-radius: 6px;
+            padding: 12px;
+            background: #1e1e1e;
+            color: #f8f8f2;
+            margin: 5px 0 20px 0;
+            font-size: 0.85em;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        
+        .label {
+            font-weight: bold;
+            color: #555;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        
+        .copy-btn {
+            background-color: #e0e0e0;
+            color: #333;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 0.75em;
+            cursor: pointer;
+            margin-left: 10px;
+            vertical-align: middle;
+            transition: all 0.2s;
+        }
+        .copy-btn:hover { background-color: #d0d0d0; }
+        
+        .error-inline {
+            color: #c0392b;
+            font-size: 0.85em;
+            margin-top: 6px;
+            background-color: #fdeaea;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            border: 1px solid #fadbd8;
+        }
+        
+        .error-detail-box {
+            background-color: #fdeaea;
+            color: #c0392b;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #fadbd8;
+            margin-top: 10px;
+        }
+        
+        /* Column Widths */
+        .col-id { width: 60px; }
+        .col-name { width: 35%; }
+        .col-exp { width: 15%; }
+        .col-status { width: 20%; }
+        .col-actions { width: 100px; text-align: center; }
+        
+        /* Visibility Classes */
+        .hidden-row { display: none; }
+        
+    </style>
+    <script>
+    function copyToClipboard(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const text = el.innerText;
+        navigator.clipboard.writeText(text).then(function() {
+            // alert('Copied!');
+        }, function(err) {
+            console.error('Could not copy text: ', err);
+        });
+    }
+    
+    // Modal Logic
+    function openModal(id) {
+        const content = document.getElementById('log-' + id).innerHTML;
+        const modalBody = document.getElementById('modal-body-content');
+        modalBody.innerHTML = content;
+        
+        // Update IDs in the modal to ensure unique IDs for copy buttons work? 
+        // Actually copyToClipboard uses the ID passed to it.
+        // We need to ensure the copied IDs inside the modal are valid. 
+        // Since we copy HTML, IDs are duplicated. 
+        // Fix: Update IDs in the cloned content or just rely on text mapping.
+        // EASIER: The copyToClipboard implementation inside the stored HTML uses unique IDs (req-1, res-1).
+        // Since the original hidden div is NOT visible, duplicate IDs strictly speaking exist but 
+        // `document.getElementById` returns the first one (hidden). 
+        // We must ensure the Modal uses NEW IDs or we search relative to the button.
+        
+        // Better Approach for Copy in Modal:
+        // rewrite the onclicks or find siblings.
+        // Let's rely on a helper that finds the PRE relative to the button.
+        
+        document.getElementById('log-modal').style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // prevent scrolling background
+    }
+    
+    function copySiblingPre(btn) {
+        // Assumes Structure: <div>... <button>...</div> <pre>...</pre>
+        // The PRE is the next element after the parent DIV of the button.
+        const parentDiv = btn.parentElement;
+        const pre = parentDiv.nextElementSibling;
+        if (pre && pre.tagName === 'PRE') {
+            navigator.clipboard.writeText(pre.innerText);
+            const originalText = btn.innerText;
+            btn.innerText = 'Copied!';
+            setTimeout(() => btn.innerText = originalText, 1500);
+        }
+    }
+    
+    function closeModal() {
+        document.getElementById('log-modal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+    
+    // Filter Logic
+    function filterStatus(status, btn) {
+        // Reset buttons
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        const rows = document.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            if (status === 'all') {
+                row.classList.remove('hidden-row');
+            } else {
+                if (row.classList.contains('status-' + status)) {
+                    row.classList.remove('hidden-row');
+                } else {
+                    row.classList.add('hidden-row');
+                }
+            }
+        });
+    }
+    
+    // Close on overlay click
+    window.onclick = function(event) {
+        const modal = document.getElementById('log-modal');
+        if (event.target == modal) {
+            closeModal();
+        }
+    }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>NACM Test Report</h1>
+                <div class="meta">Generated: 2025-12-08 14:06:56</div>
+            </div>
+        </header>
+        
+        <div class="context-box">
+            <div class="context-item">
+                <span class="context-label">Customer:</span> Custom File
+            </div>
+            <div class="context-item">
+                <span class="context-label">Test Suite:</span> frontier_rpc.xml
+            </div>
+            <div class="context-item">
+                <span class="context-label">Device:</span> 192.168.95.121:830
+            </div>
+            <div class="context-item">
+                <span class="context-label">User:</span> su
+            </div>
+        </div>
+        
+        <div class="summary-grid">
+            <div class="card bg-total">
+                <h2>31</h2>
+                <p>Total Tests</p>
+            </div>
+            <div class="card bg-granted">
+                <h2>27</h2>
+                <p>Granted</p>
+            </div>
+            <div class="card bg-denied">
+                <h2>0</h2>
+                <p>Denied</p>
+            </div>
+            <div class="card bg-failed">
+                <h2>4</h2>
+                <p>Failed</p>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="filters">
+                <button class="filter-btn active" onclick="filterStatus('all', this)">Show All</button>
+                <button class="filter-btn" onclick="filterStatus('granted', this)">Granted</button>
+                <button class="filter-btn" onclick="filterStatus('denied', this)">Denied</button>
+                <button class="filter-btn" onclick="filterStatus('failed', this)">Failed</button>
+            </div>
+        </div>
+        
+        <h2>Test Details</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-id">ID</th>
+                    <th class="col-name">Name / RPC</th>
+                    <th class="col-exp">Expected</th>
+                    <th class="col-status">Status</th>
+                    <th class="col-actions">Logs</th>
+                </tr>
+            </thead>
+            <tbody>
+
+                    <tr class="status-failed">
+                        <td>1</td>
+                        <td>Edit-Config: Create Classifier Profiles CLASSIFIER_1749 and CLASSIFIER_600</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-failed">FAILED</span>
+                            <div class="error-inline">Error: Sequence number already exist</div>
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(1)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-1" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create Classifier Profiles CLASSIFIER_1749 and CLASSIFIER_600</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-failed">FAILED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;UTF-8&#x27;?&gt;
+&lt;rpc xmlns=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;6&quot;&gt;
+  &lt;edit-config&gt;
+    &lt;target&gt;
+      &lt;running/&gt;
+    &lt;/target&gt;
+    &lt;config&gt;
+      &lt;root xmlns=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot;&gt;
+        &lt;configure xmlns=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot;&gt;
+          &lt;flows xmlns=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot;&gt;
+            &lt;classifier-profile&gt;
+              &lt;classification-name&gt;CLASSIFIER_1749&lt;/classification-name&gt;
+              &lt;match&gt;
+                &lt;sequence&gt;1&lt;/sequence&gt;
+                &lt;vlan&gt;1749&lt;/vlan&gt;
+              &lt;/match&gt;
+            &lt;/classifier-profile&gt;
+            &lt;classifier-profile&gt;
+              &lt;classification-name&gt;CLASSIFIER_600&lt;/classification-name&gt;
+              &lt;match&gt;
+                &lt;sequence&gt;1&lt;/sequence&gt;
+                &lt;vlan&gt;600&lt;/vlan&gt;
+              &lt;/match&gt;
+            &lt;/classifier-profile&gt;
+          &lt;/flows&gt;
+        &lt;/configure&gt;
+      &lt;/root&gt;
+    &lt;/config&gt;
+  &lt;/edit-config&gt;
+&lt;/rpc&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;Element {urn:ietf:params:xml:ns:netconf:base:1.0}rpc-error at 0x29135c82b40&gt;</pre>
+                                
+                                <div class="error-detail-box"><strong>Error Details:</strong><br>Sequence number already exist</div>
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>2</td>
+                        <td>Get Classifier Profile CLASSIFIER_1749</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(2)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-2" class="log-storage">
+                                <h3 style="margin-top:0;">Get Classifier Profile CLASSIFIER_1749</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_1749&lt;/ns3:classification-name&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; message-id=&quot;urn:uuid:127da659-faa2-4c8a-84c9-a3bd19e19e19&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_1749&lt;/ns3:classification-name&gt;
+            &lt;ns3:match&gt;
+              &lt;ns3:sequence&gt;1&lt;/ns3:sequence&gt;
+              &lt;ns3:vlan&gt;1749&lt;/ns3:vlan&gt;
+            &lt;/ns3:match&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>3</td>
+                        <td>Get Classifier Profile CLASSIFIER_600</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(3)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-3" class="log-storage">
+                                <h3 style="margin-top:0;">Get Classifier Profile CLASSIFIER_600</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_600&lt;/ns3:classification-name&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; message-id=&quot;urn:uuid:bf7c0fbd-bf7a-450d-af22-3eafee31faa1&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_600&lt;/ns3:classification-name&gt;
+            &lt;ns3:match&gt;
+              &lt;ns3:sequence&gt;1&lt;/ns3:sequence&gt;
+              &lt;ns3:vlan&gt;600&lt;/ns3:vlan&gt;
+            &lt;/ns3:match&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>4</td>
+                        <td>Edit-Config: Shutdown Port io-1/8</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(4)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-4" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Shutdown Port io-1/8</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-port_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-port-ethernet_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:port&gt;
+          &lt;ns4:ethernet&gt;
+            &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+            &lt;ns4:shutdown&gt;true&lt;/ns4:shutdown&gt;
+            &lt;ns4:name&gt;ETH-0/8&lt;/ns4:name&gt;
+            &lt;ns4:egress-mtu&gt;9216&lt;/ns4:egress-mtu&gt;
+            &lt;ns4:classification-key&gt;
+              &lt;ns4:legacy /&gt;
+            &lt;/ns4:classification-key&gt;
+          &lt;/ns4:ethernet&gt;
+        &lt;/ns3:port&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:9d52e315-a6ae-42af-9ad8-ecaa796731ed&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>5</td>
+                        <td>Edit-Config: No Shutdown Port io-1/8</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(5)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-5" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: No Shutdown Port io-1/8</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-port_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-port-ethernet_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:port&gt;
+          &lt;ns4:ethernet&gt;
+            &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+            &lt;ns4:shutdown&gt;false&lt;/ns4:shutdown&gt;
+            &lt;ns4:name&gt;ETH-0/8&lt;/ns4:name&gt;
+            &lt;ns4:egress-mtu&gt;9216&lt;/ns4:egress-mtu&gt;
+            &lt;ns4:classification-key&gt;
+              &lt;ns4:legacy /&gt;
+            &lt;/ns4:classification-key&gt;
+          &lt;/ns4:ethernet&gt;
+        &lt;/ns3:port&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:d249f339-703a-4e34-8887-56624b908088&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>6</td>
+                        <td>Edit-Config: Create Policer Profile 5G-Std</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(6)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-6" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create Policer Profile 5G-Std</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-qos_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-qos-bw-profiles_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:qos&gt;
+          &lt;ns4:policer-profile&gt;
+            &lt;ns4:policer-profile-name&gt;5G-Std&lt;/ns4:policer-profile-name&gt;
+            &lt;ns4:bandwidth&gt;
+              &lt;ns4:cir&gt;100000000&lt;/ns4:cir&gt;
+              &lt;ns4:cbs&gt;625000&lt;/ns4:cbs&gt;
+              &lt;ns4:eir&gt;0&lt;/ns4:eir&gt;
+              &lt;ns4:ebs&gt;0&lt;/ns4:ebs&gt;
+            &lt;/ns4:bandwidth&gt;
+          &lt;/ns4:policer-profile&gt;
+        &lt;/ns3:qos&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:ed75646b-822b-47e5-bdbf-3c1a3984e007&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>7</td>
+                        <td>Edit-Config: Create Flow v600_cton</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(7)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-7" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create Flow v600_cton</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v600_cton&lt;/ns4:flow-name&gt;
+            &lt;ns4:shutdown&gt;false&lt;/ns4:shutdown&gt;
+            &lt;ns4:classifier&gt;CLASSIFIER_1749&lt;/ns4:classifier&gt;
+            &lt;ns4:policer&gt;
+              &lt;ns4:profile&gt;
+                &lt;ns4:policer-profile-name&gt;5G-Std&lt;/ns4:policer-profile-name&gt;
+              &lt;/ns4:profile&gt;
+            &lt;/ns4:policer&gt;
+            &lt;ns4:vlan-tag&gt;
+              &lt;ns4:push&gt;
+                &lt;ns4:vlan-list&gt;
+                  &lt;ns4:vlan&gt;
+                    &lt;ns4:sp-vlan&gt;600&lt;/ns4:sp-vlan&gt;
+                    &lt;ns4:p-bit&gt;
+                      &lt;ns4:p-bit-list&gt;
+                        &lt;ns4:fixed&gt;
+                          &lt;ns4:fixed-p-bit&gt;5&lt;/ns4:fixed-p-bit&gt;
+                        &lt;/ns4:fixed&gt;
+                      &lt;/ns4:p-bit-list&gt;
+                    &lt;/ns4:p-bit&gt;
+                  &lt;/ns4:vlan&gt;
+                &lt;/ns4:vlan-list&gt;
+              &lt;/ns4:push&gt;
+            &lt;/ns4:vlan-tag&gt;
+            &lt;ns4:ingress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:ingress-port&gt;
+            &lt;ns4:egress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/1&lt;/ns4:port-index&gt;
+                &lt;ns4:select-queue&gt;
+                  &lt;ns4:queue-map-profile&gt;
+                    &lt;ns4:queue-map-profile-name&gt;CosProfile1&lt;/ns4:queue-map-profile-name&gt;
+                    &lt;ns4:queue-block-id&gt;0/1&lt;/ns4:queue-block-id&gt;
+                  &lt;/ns4:queue-map-profile&gt;
+                &lt;/ns4:select-queue&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:egress-port&gt;
+            &lt;ns4:service-name&gt;FA/VLXP/303805//SN/_001&lt;/ns4:service-name&gt;
+            &lt;ns4:pm-collection&gt;
+              &lt;ns4:collection-mode&gt;
+                &lt;ns4:interval&gt;
+                  &lt;ns4:seconds&gt;900&lt;/ns4:seconds&gt;
+                &lt;/ns4:interval&gt;
+              &lt;/ns4:collection-mode&gt;
+            &lt;/ns4:pm-collection&gt;
+          &lt;/ns4:flow&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:1b88de17-c26b-4240-900c-dca44beb5ac5&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>8</td>
+                        <td>Edit-Config: Modify Flow v600_ntoc (Delete Policer)</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(8)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-8" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Modify Flow v600_ntoc (Delete Policer)</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v600_ntoc&lt;/ns4:flow-name&gt;
+            &lt;ns4:shutdown&gt;false&lt;/ns4:shutdown&gt;
+            &lt;ns4:policer ns0:operation=&quot;delete&quot; /&gt;
+            &lt;ns4:classifier&gt;CLASSIFIER_600&lt;/ns4:classifier&gt;
+            &lt;ns4:vlan-tag&gt;
+              &lt;ns4:pop /&gt;
+            &lt;/ns4:vlan-tag&gt;
+            &lt;ns4:ingress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/1&lt;/ns4:port-index&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:ingress-port&gt;
+            &lt;ns4:egress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+                &lt;ns4:select-queue&gt;
+                  &lt;ns4:queue-map-profile&gt;
+                    &lt;ns4:queue-map-profile-name&gt;CosProfile1&lt;/ns4:queue-map-profile-name&gt;
+                    &lt;ns4:queue-block-id&gt;0/1&lt;/ns4:queue-block-id&gt;
+                  &lt;/ns4:queue-map-profile&gt;
+                &lt;/ns4:select-queue&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:egress-port&gt;
+            &lt;ns4:service-name&gt;FA/VLXP/303805//SN/_001&lt;/ns4:service-name&gt;
+            &lt;ns4:pm-collection&gt;
+              &lt;ns4:collection-mode&gt;
+                &lt;ns4:interval&gt;
+                  &lt;ns4:seconds&gt;900&lt;/ns4:seconds&gt;
+                &lt;/ns4:interval&gt;
+              &lt;/ns4:collection-mode&gt;
+            &lt;/ns4:pm-collection&gt;
+          &lt;/ns4:flow&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:c230dff6-2d82-4229-ab4a-025ed984ea9f&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-failed">
+                        <td>9</td>
+                        <td>Edit-Config: Update Classifier Profiles CLASSIFIER_2749 and CLASSIFIER_400</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-failed">FAILED</span>
+                            <div class="error-inline">Error: Sequence number already exist</div>
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(9)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-9" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Update Classifier Profiles CLASSIFIER_2749 and CLASSIFIER_400</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-failed">FAILED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;?xml version=&#x27;1.0&#x27; encoding=&#x27;UTF-8&#x27;?&gt;
+&lt;rpc xmlns=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;12&quot;&gt;
+  &lt;edit-config&gt;
+    &lt;target&gt;
+      &lt;running/&gt;
+    &lt;/target&gt;
+    &lt;config&gt;
+      &lt;root xmlns=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot;&gt;
+        &lt;configure xmlns=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot;&gt;
+          &lt;flows xmlns=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot;&gt;
+            &lt;classifier-profile&gt;
+              &lt;classification-name&gt;CLASSIFIER_2749&lt;/classification-name&gt;
+              &lt;match&gt;
+                &lt;sequence&gt;1&lt;/sequence&gt;
+                &lt;vlan&gt;2749&lt;/vlan&gt;
+              &lt;/match&gt;
+            &lt;/classifier-profile&gt;
+            &lt;classifier-profile&gt;
+              &lt;classification-name&gt;CLASSIFIER_400&lt;/classification-name&gt;
+              &lt;match&gt;
+                &lt;sequence&gt;1&lt;/sequence&gt;
+                &lt;vlan&gt;400&lt;/vlan&gt;
+              &lt;/match&gt;
+            &lt;/classifier-profile&gt;
+          &lt;/flows&gt;
+        &lt;/configure&gt;
+      &lt;/root&gt;
+    &lt;/config&gt;
+  &lt;/edit-config&gt;
+&lt;/rpc&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;Element {urn:ietf:params:xml:ns:netconf:base:1.0}rpc-error at 0x29135c78540&gt;</pre>
+                                
+                                <div class="error-detail-box"><strong>Error Details:</strong><br>Sequence number already exist</div>
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>10</td>
+                        <td>Get Classifier Profile CLASSIFIER_2749</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(10)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-10" class="log-storage">
+                                <h3 style="margin-top:0;">Get Classifier Profile CLASSIFIER_2749</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_2749&lt;/ns3:classification-name&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; message-id=&quot;urn:uuid:1f3cdf03-0cda-4114-a6d2-a0f13cdd5ef5&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_2749&lt;/ns3:classification-name&gt;
+            &lt;ns3:match&gt;
+              &lt;ns3:sequence&gt;1&lt;/ns3:sequence&gt;
+              &lt;ns3:vlan&gt;2749&lt;/ns3:vlan&gt;
+            &lt;/ns3:match&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>11</td>
+                        <td>Get Classifier Profile CLASSIFIER_400</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(11)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-11" class="log-storage">
+                                <h3 style="margin-top:0;">Get Classifier Profile CLASSIFIER_400</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_400&lt;/ns3:classification-name&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; message-id=&quot;urn:uuid:7ba00bba-6724-4317-9265-7ece4be3abd2&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns3:classifier-profile&gt;
+            &lt;ns3:classification-name&gt;CLASSIFIER_400&lt;/ns3:classification-name&gt;
+            &lt;ns3:match&gt;
+              &lt;ns3:sequence&gt;1&lt;/ns3:sequence&gt;
+              &lt;ns3:vlan&gt;400&lt;/ns3:vlan&gt;
+            &lt;/ns3:match&gt;
+          &lt;/ns3:classifier-profile&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>12</td>
+                        <td>Edit-Config: No Shutdown Port io-1/8 (Second Time)</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(12)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-12" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: No Shutdown Port io-1/8 (Second Time)</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-port_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-port-ethernet_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:port&gt;
+          &lt;ns4:ethernet&gt;
+            &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+            &lt;ns4:shutdown&gt;false&lt;/ns4:shutdown&gt;
+            &lt;ns4:name&gt;ETH-0/8&lt;/ns4:name&gt;
+            &lt;ns4:egress-mtu&gt;9216&lt;/ns4:egress-mtu&gt;
+            &lt;ns4:classification-key&gt;
+              &lt;ns4:legacy /&gt;
+            &lt;/ns4:classification-key&gt;
+          &lt;/ns4:ethernet&gt;
+        &lt;/ns3:port&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:51fd2d95-1794-4803-8146-3caf25d7b0c9&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>13</td>
+                        <td>Edit-Config: No Shutdown Port io-1/8 (Second Time)</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(13)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-13" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: No Shutdown Port io-1/8 (Second Time)</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-port_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-port-ethernet_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:port&gt;
+          &lt;ns4:ethernet&gt;
+            &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+            &lt;ns4:shutdown&gt;false&lt;/ns4:shutdown&gt;
+            &lt;ns4:name&gt;ETH-0/8&lt;/ns4:name&gt;
+            &lt;ns4:egress-mtu&gt;9216&lt;/ns4:egress-mtu&gt;
+            &lt;ns4:classification-key&gt;
+              &lt;ns4:legacy /&gt;
+            &lt;/ns4:classification-key&gt;
+          &lt;/ns4:ethernet&gt;
+        &lt;/ns3:port&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:7a505835-c826-4244-8cc9-08129e0ca21e&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>14</td>
+                        <td>Edit-Config: Create Flow v400_cton</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(14)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-14" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create Flow v400_cton</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v400_cton&lt;/ns4:flow-name&gt;
+            &lt;ns4:shutdown&gt;false&lt;/ns4:shutdown&gt;
+            &lt;ns4:classifier&gt;CLASSIFIER_2749&lt;/ns4:classifier&gt;
+            &lt;ns4:policer&gt;
+              &lt;ns4:profile&gt;
+                &lt;ns4:policer-profile-name&gt;5G-Std&lt;/ns4:policer-profile-name&gt;
+              &lt;/ns4:profile&gt;
+            &lt;/ns4:policer&gt;
+            &lt;ns4:vlan-tag&gt;
+              &lt;ns4:push&gt;
+                &lt;ns4:vlan-list&gt;
+                  &lt;ns4:vlan&gt;
+                    &lt;ns4:sp-vlan&gt;400&lt;/ns4:sp-vlan&gt;
+                    &lt;ns4:p-bit&gt;
+                      &lt;ns4:p-bit-list&gt;
+                        &lt;ns4:fixed&gt;
+                          &lt;ns4:fixed-p-bit&gt;5&lt;/ns4:fixed-p-bit&gt;
+                        &lt;/ns4:fixed&gt;
+                      &lt;/ns4:p-bit-list&gt;
+                    &lt;/ns4:p-bit&gt;
+                  &lt;/ns4:vlan&gt;
+                &lt;/ns4:vlan-list&gt;
+              &lt;/ns4:push&gt;
+            &lt;/ns4:vlan-tag&gt;
+            &lt;ns4:ingress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:ingress-port&gt;
+            &lt;ns4:egress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/1&lt;/ns4:port-index&gt;
+                &lt;ns4:select-queue&gt;
+                  &lt;ns4:queue-map-profile&gt;
+                    &lt;ns4:queue-map-profile-name&gt;CosProfile1&lt;/ns4:queue-map-profile-name&gt;
+                    &lt;ns4:queue-block-id&gt;0/1&lt;/ns4:queue-block-id&gt;
+                  &lt;/ns4:queue-map-profile&gt;
+                &lt;/ns4:select-queue&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:egress-port&gt;
+            &lt;ns4:service-name&gt;FA/VLXP/303804//SN/_001&lt;/ns4:service-name&gt;
+            &lt;ns4:pm-collection&gt;
+              &lt;ns4:collection-mode&gt;
+                &lt;ns4:interval&gt;
+                  &lt;ns4:seconds&gt;900&lt;/ns4:seconds&gt;
+                &lt;/ns4:interval&gt;
+              &lt;/ns4:collection-mode&gt;
+            &lt;/ns4:pm-collection&gt;
+          &lt;/ns4:flow&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:5be4cdca-af56-4ab5-88f0-8e61ca764881&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-failed">
+                        <td>15</td>
+                        <td>Edit-Config: Shutdown Flow v400_ntoc</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-failed">FAILED</span>
+                            <div class="error-inline">Error: Flows must be active while attached to active mep</div>
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(15)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-15" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Shutdown Flow v400_ntoc</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-failed">FAILED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;rpc xmlns=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;2&quot;&gt;
+  &lt;edit-config&gt;
+    &lt;target&gt;
+      &lt;running/&gt;
+    &lt;/target&gt;
+    &lt;config&gt;
+      &lt;root:root xmlns:root=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot;&gt;
+        &lt;configure:configure xmlns:configure=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot;&gt;
+          &lt;flows:flows xmlns:flows=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot;&gt;
+            &lt;flow:flow xmlns:flow=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;
+              &lt;flow:flow-name&gt;v400_ntoc&lt;/flow:flow-name&gt;
+              &lt;flow:shutdown&gt;true&lt;/flow:shutdown&gt;
+            &lt;/flow:flow&gt;
+          &lt;/flows:flows&gt;
+        &lt;/configure:configure&gt;
+      &lt;/root:root&gt;
+    &lt;/config&gt;
+  &lt;/edit-config&gt;
+&lt;/rpc&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;Element {urn:ietf:params:xml:ns:netconf:base:1.0}rpc-error at 0x29135c71d80&gt;</pre>
+                                
+                                <div class="error-detail-box"><strong>Error Details:</strong><br>Flows must be active while attached to active mep</div>
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>16</td>
+                        <td>Edit-Config: Modify Flow v400_ntoc (Delete Policer)</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(16)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-16" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Modify Flow v400_ntoc (Delete Policer)</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v400_ntoc&lt;/ns4:flow-name&gt;
+            &lt;ns4:shutdown&gt;false&lt;/ns4:shutdown&gt;
+            &lt;ns4:policer ns0:operation=&quot;delete&quot; /&gt;
+            &lt;ns4:classifier&gt;CLASSIFIER_400&lt;/ns4:classifier&gt;
+            &lt;ns4:vlan-tag&gt;
+              &lt;ns4:pop /&gt;
+            &lt;/ns4:vlan-tag&gt;
+            &lt;ns4:ingress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/1&lt;/ns4:port-index&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:ingress-port&gt;
+            &lt;ns4:egress-port&gt;
+              &lt;ns4:ethernet&gt;
+                &lt;ns4:port-index&gt;io-1/8&lt;/ns4:port-index&gt;
+                &lt;ns4:select-queue&gt;
+                  &lt;ns4:queue-map-profile&gt;
+                    &lt;ns4:queue-map-profile-name&gt;CosProfile1&lt;/ns4:queue-map-profile-name&gt;
+                    &lt;ns4:queue-block-id&gt;0/1&lt;/ns4:queue-block-id&gt;
+                  &lt;/ns4:queue-map-profile&gt;
+                &lt;/ns4:select-queue&gt;
+              &lt;/ns4:ethernet&gt;
+            &lt;/ns4:egress-port&gt;
+            &lt;ns4:service-name&gt;FA/VLXP/303804//SN/_001&lt;/ns4:service-name&gt;
+            &lt;ns4:pm-collection&gt;
+              &lt;ns4:collection-mode&gt;
+                &lt;ns4:interval&gt;
+                  &lt;ns4:seconds&gt;900&lt;/ns4:seconds&gt;
+                &lt;/ns4:interval&gt;
+              &lt;/ns4:collection-mode&gt;
+            &lt;/ns4:pm-collection&gt;
+          &lt;/ns4:flow&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:d3ab7bbe-ea25-40e4-bb38-14b44e31e6d6&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>17</td>
+                        <td>Edit-Config: Delete CFM MD Name and Create MEP for MA 1</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(17)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-17" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Delete CFM MD Name and Create MEP for MA 1</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot; xmlns:ns7=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns5:name ns0:operation=&quot;delete&quot; /&gt;
+              &lt;ns5:md-level&gt;2&lt;/ns5:md-level&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;1&lt;/ns6:ma-id&gt;
+                &lt;ns6:name&gt;
+                  &lt;ns6:string&gt;
+                    &lt;ns6:ma-name-string&gt;FA/VLXP/303805//SN/&lt;/ns6:ma-name-string&gt;
+                  &lt;/ns6:string&gt;
+                &lt;/ns6:name&gt;
+                &lt;ns7:mep&gt;
+                  &lt;ns7:mep-id&gt;1&lt;/ns7:mep-id&gt;
+                  &lt;ns7:bind&gt;
+                    &lt;ns7:ethernet&gt;
+                      &lt;ns7:port-index&gt;io-1/1&lt;/ns7:port-index&gt;
+                    &lt;/ns7:ethernet&gt;
+                  &lt;/ns7:bind&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-rx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v600_ntoc&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-tx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v600_cton&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:queue&gt;
+                    &lt;ns7:queue-block-id&gt;0/1&lt;/ns7:queue-block-id&gt;
+                    &lt;ns7:select-queue&gt;
+                      &lt;ns7:fixed&gt;
+                        &lt;ns7:queue-id&gt;0&lt;/ns7:queue-id&gt;
+                      &lt;/ns7:fixed&gt;
+                    &lt;/ns7:select-queue&gt;
+                  &lt;/ns7:queue&gt;
+                  &lt;ns7:remote-mep&gt;
+                    &lt;ns7:remote-mep-id&gt;2&lt;/ns7:remote-mep-id&gt;
+                  &lt;/ns7:remote-mep&gt;
+                  &lt;ns7:ccm-priority&gt;5&lt;/ns7:ccm-priority&gt;
+                  &lt;ns7:client-md-level&gt;7&lt;/ns7:client-md-level&gt;
+                &lt;/ns7:mep&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:a56a9a35-f939-4443-a40a-2c1115fef2ab&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>18</td>
+                        <td>Edit-Config: Create CFM Measurement Bin Profile FD_PT1_PLATINUM_BIN</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(18)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-18" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create CFM Measurement Bin Profile FD_PT1_PLATINUM_BIN</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns4:measurement-bin-profile&gt;
+              &lt;ns4:name&gt;FD_PT1_PLATINUM_BIN&lt;/ns4:name&gt;
+              &lt;ns4:thresholds&gt;15000,49000,55000,25000&lt;/ns4:thresholds&gt;
+            &lt;/ns4:measurement-bin-profile&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:feb718b7-934d-4e97-89c7-6e9ebf75dd30&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>19</td>
+                        <td>Edit-Config: Create CFM Measurement Bin Profile IFDV_PT1_PLATINUM_BIN</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(19)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-19" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create CFM Measurement Bin Profile IFDV_PT1_PLATINUM_BIN</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns4:measurement-bin-profile&gt;
+              &lt;ns4:name&gt;IFDV_PT1_PLATINUM_BIN&lt;/ns4:name&gt;
+              &lt;ns4:thresholds&gt;15000,55000,105000,205000&lt;/ns4:thresholds&gt;
+            &lt;/ns4:measurement-bin-profile&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:b721d27c-6386-4b8f-ae0a-371ae0fb7885&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>20</td>
+                        <td>Edit-Config: Create CFM Service for MEP in MA 1</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(20)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-20" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create CFM Service for MEP in MA 1</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot; xmlns:ns7=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep_etx-2&quot; xmlns:ns8=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service_etx-2&quot; xmlns:ns9=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service-dest-ne_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;1&lt;/ns6:ma-id&gt;
+                &lt;ns7:mep&gt;
+                  &lt;ns7:mep-id&gt;1&lt;/ns7:mep-id&gt;
+                  &lt;ns8:service&gt;
+                    &lt;ns8:service-id&gt;1&lt;/ns8:service-id&gt;
+                    &lt;ns8:delay-threshold&gt;10000&lt;/ns8:delay-threshold&gt;
+                    &lt;ns8:delay-var-threshold&gt;4000&lt;/ns8:delay-var-threshold&gt;
+                    &lt;ns8:classification&gt;
+                      &lt;ns8:priority-bit&gt;5&lt;/ns8:priority-bit&gt;
+                    &lt;/ns8:classification&gt;
+                    &lt;ns8:lmm-interval&gt;100ms&lt;/ns8:lmm-interval&gt;
+                    &lt;ns9:dest-ne&gt;
+                      &lt;ns9:dest-ne-id&gt;1&lt;/ns9:dest-ne-id&gt;
+                      &lt;ns9:delay&gt;
+                        &lt;ns9:delay-type&gt;two-way&lt;/ns9:delay-type&gt;
+                      &lt;/ns9:delay&gt;
+                      &lt;ns9:loss&gt;
+                        &lt;ns9:single-ended-loss-type&gt;
+                          &lt;ns9:slm /&gt;
+                        &lt;/ns9:single-ended-loss-type&gt;
+                      &lt;/ns9:loss&gt;
+                      &lt;ns9:remote&gt;
+                        &lt;ns9:mep-id&gt;2&lt;/ns9:mep-id&gt;
+                      &lt;/ns9:remote&gt;
+                      &lt;ns9:delay-measurement-bin&gt;FD_PT1_PLATINUM_BIN&lt;/ns9:delay-measurement-bin&gt;
+                      &lt;ns9:delay-var-measurement-bin&gt;IFDV_PT1_PLATINUM_BIN&lt;/ns9:delay-var-measurement-bin&gt;
+                      &lt;ns9:pm-collection&gt;
+                        &lt;ns9:collection-mode&gt;
+                          &lt;ns9:interval&gt;
+                            &lt;ns9:seconds&gt;900&lt;/ns9:seconds&gt;
+                          &lt;/ns9:interval&gt;
+                        &lt;/ns9:collection-mode&gt;
+                      &lt;/ns9:pm-collection&gt;
+                    &lt;/ns9:dest-ne&gt;
+                    &lt;ns8:shutdown&gt;false&lt;/ns8:shutdown&gt;
+                  &lt;/ns8:service&gt;
+                  &lt;ns7:shutdown&gt;false&lt;/ns7:shutdown&gt;
+                &lt;/ns7:mep&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:c5831523-90f8-4ece-863e-29215be232fe&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>21</td>
+                        <td>Edit-Config: Delete CFM MD Name and Create MEP for MA 2</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(21)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-21" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Delete CFM MD Name and Create MEP for MA 2</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot; xmlns:ns7=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep_etx-2&quot; xmlns:ns8=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service_etx-2&quot; xmlns:ns9=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service-dest-ne_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;1&lt;/ns6:ma-id&gt;
+                &lt;ns7:mep&gt;
+                  &lt;ns7:mep-id&gt;1&lt;/ns7:mep-id&gt;
+                  &lt;ns8:service&gt;
+                    &lt;ns8:service-id&gt;1&lt;/ns8:service-id&gt;
+                    &lt;ns8:delay-threshold&gt;10000&lt;/ns8:delay-threshold&gt;
+                    &lt;ns8:delay-var-threshold&gt;4000&lt;/ns8:delay-var-threshold&gt;
+                    &lt;ns8:classification&gt;
+                      &lt;ns8:priority-bit&gt;5&lt;/ns8:priority-bit&gt;
+                    &lt;/ns8:classification&gt;
+                    &lt;ns8:lmm-interval&gt;100ms&lt;/ns8:lmm-interval&gt;
+                    &lt;ns9:dest-ne&gt;
+                      &lt;ns9:dest-ne-id&gt;1&lt;/ns9:dest-ne-id&gt;
+                      &lt;ns9:delay&gt;
+                        &lt;ns9:delay-type&gt;two-way&lt;/ns9:delay-type&gt;
+                      &lt;/ns9:delay&gt;
+                      &lt;ns9:loss&gt;
+                        &lt;ns9:single-ended-loss-type&gt;
+                          &lt;ns9:slm /&gt;
+                        &lt;/ns9:single-ended-loss-type&gt;
+                      &lt;/ns9:loss&gt;
+                      &lt;ns9:remote&gt;
+                        &lt;ns9:mep-id&gt;2&lt;/ns9:mep-id&gt;
+                      &lt;/ns9:remote&gt;
+                      &lt;ns9:delay-measurement-bin&gt;FD_PT1_PLATINUM_BIN&lt;/ns9:delay-measurement-bin&gt;
+                      &lt;ns9:delay-var-measurement-bin&gt;IFDV_PT1_PLATINUM_BIN&lt;/ns9:delay-var-measurement-bin&gt;
+                      &lt;ns9:pm-collection&gt;
+                        &lt;ns9:collection-mode&gt;
+                          &lt;ns9:interval&gt;
+                            &lt;ns9:seconds&gt;900&lt;/ns9:seconds&gt;
+                          &lt;/ns9:interval&gt;
+                        &lt;/ns9:collection-mode&gt;
+                      &lt;/ns9:pm-collection&gt;
+                    &lt;/ns9:dest-ne&gt;
+                    &lt;ns8:shutdown&gt;false&lt;/ns8:shutdown&gt;
+                  &lt;/ns8:service&gt;
+                  &lt;ns7:shutdown&gt;false&lt;/ns7:shutdown&gt;
+                &lt;/ns7:mep&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:d539c8ca-37f5-4fdf-9c33-33d2c54925ff&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>22</td>
+                        <td>Edit-Config: Delete CFM MD Name and Create MEP for MA 2</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(22)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-22" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Delete CFM MD Name and Create MEP for MA 2</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot; xmlns:ns7=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns5:name ns0:operation=&quot;delete&quot; /&gt;
+              &lt;ns5:md-level&gt;2&lt;/ns5:md-level&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;2&lt;/ns6:ma-id&gt;
+                &lt;ns6:name&gt;
+                  &lt;ns6:string&gt;
+                    &lt;ns6:ma-name-string&gt;FA/VLXP/303804//SN/&lt;/ns6:ma-name-string&gt;
+                  &lt;/ns6:string&gt;
+                &lt;/ns6:name&gt;
+                &lt;ns7:mep&gt;
+                  &lt;ns7:mep-id&gt;1&lt;/ns7:mep-id&gt;
+                  &lt;ns7:bind&gt;
+                    &lt;ns7:ethernet&gt;
+                      &lt;ns7:port-index&gt;io-1/1&lt;/ns7:port-index&gt;
+                    &lt;/ns7:ethernet&gt;
+                  &lt;/ns7:bind&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-rx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v400_ntoc&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-tx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v400_cton&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:queue&gt;
+                    &lt;ns7:queue-block-id&gt;0/1&lt;/ns7:queue-block-id&gt;
+                    &lt;ns7:select-queue&gt;
+                      &lt;ns7:fixed&gt;
+                        &lt;ns7:queue-id&gt;0&lt;/ns7:queue-id&gt;
+                      &lt;/ns7:fixed&gt;
+                    &lt;/ns7:select-queue&gt;
+                  &lt;/ns7:queue&gt;
+                  &lt;ns7:remote-mep&gt;
+                    &lt;ns7:remote-mep-id&gt;2&lt;/ns7:remote-mep-id&gt;
+                  &lt;/ns7:remote-mep&gt;
+                  &lt;ns7:ccm-priority&gt;5&lt;/ns7:ccm-priority&gt;
+                  &lt;ns7:client-md-level&gt;7&lt;/ns7:client-md-level&gt;
+                &lt;/ns7:mep&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:db9d9b59-496e-477d-8a09-083bf6daea77&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>23</td>
+                        <td>Edit-Config: Create CFM Service for MEP in MA 2</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(23)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-23" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create CFM Service for MEP in MA 2</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot; xmlns:ns7=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep_etx-2&quot; xmlns:ns8=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service_etx-2&quot; xmlns:ns9=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service-dest-ne_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;2&lt;/ns6:ma-id&gt;
+                &lt;ns7:mep&gt;
+                  &lt;ns7:mep-id&gt;1&lt;/ns7:mep-id&gt;
+                  &lt;ns8:service&gt;
+                    &lt;ns8:service-id&gt;1&lt;/ns8:service-id&gt;
+                    &lt;ns8:delay-threshold&gt;10000&lt;/ns8:delay-threshold&gt;
+                    &lt;ns8:delay-var-threshold&gt;4000&lt;/ns8:delay-var-threshold&gt;
+                    &lt;ns8:classification&gt;
+                      &lt;ns8:priority-bit&gt;5&lt;/ns8:priority-bit&gt;
+                    &lt;/ns8:classification&gt;
+                    &lt;ns8:lmm-interval&gt;100ms&lt;/ns8:lmm-interval&gt;
+                    &lt;ns9:dest-ne&gt;
+                      &lt;ns9:dest-ne-id&gt;1&lt;/ns9:dest-ne-id&gt;
+                      &lt;ns9:delay&gt;
+                        &lt;ns9:delay-type&gt;two-way&lt;/ns9:delay-type&gt;
+                      &lt;/ns9:delay&gt;
+                      &lt;ns9:loss&gt;
+                        &lt;ns9:single-ended-loss-type&gt;
+                          &lt;ns9:slm /&gt;
+                        &lt;/ns9:single-ended-loss-type&gt;
+                      &lt;/ns9:loss&gt;
+                      &lt;ns9:remote&gt;
+                        &lt;ns9:mep-id&gt;2&lt;/ns9:mep-id&gt;
+                      &lt;/ns9:remote&gt;
+                      &lt;ns9:delay-measurement-bin&gt;FD_PT1_PLATINUM_BIN&lt;/ns9:delay-measurement-bin&gt;
+                      &lt;ns9:delay-var-measurement-bin&gt;IFDV_PT1_PLATINUM_BIN&lt;/ns9:delay-var-measurement-bin&gt;
+                      &lt;ns9:pm-collection&gt;
+                        &lt;ns9:collection-mode&gt;
+                          &lt;ns9:interval&gt;
+                            &lt;ns9:seconds&gt;900&lt;/ns9:seconds&gt;
+                          &lt;/ns9:interval&gt;
+                        &lt;/ns9:collection-mode&gt;
+                      &lt;/ns9:pm-collection&gt;
+                    &lt;/ns9:dest-ne&gt;
+                    &lt;ns8:shutdown&gt;false&lt;/ns8:shutdown&gt;
+                  &lt;/ns8:service&gt;
+                  &lt;ns7:shutdown&gt;false&lt;/ns7:shutdown&gt;
+                &lt;/ns7:mep&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:c9a19951-2800-4832-b538-59806c19bb96&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>24</td>
+                        <td>Get Flows v400_cton and v400_ntoc</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(24)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-24" class="log-storage">
+                                <h3 style="margin-top:0;">Get Flows v400_cton and v400_ntoc</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v400_cton&lt;/ns4:flow-name&gt;
+          &lt;/ns4:flow&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v400_ntoc&lt;/ns4:flow-name&gt;
+          &lt;/ns4:flow&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-flows_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-flows-flow_etx-2&quot; message-id=&quot;urn:uuid:66909a97-03a8-4c5c-942f-b3c854fb43d6&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:flows&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v400_cton&lt;/ns4:flow-name&gt;
+          &lt;/ns4:flow&gt;
+          &lt;ns4:flow&gt;
+            &lt;ns4:flow-name&gt;v400_ntoc&lt;/ns4:flow-name&gt;
+          &lt;/ns4:flow&gt;
+        &lt;/ns3:flows&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>25</td>
+                        <td>Get CFM Maintenance Association 2</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(25)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-25" class="log-storage">
+                                <h3 style="margin-top:0;">Get CFM Maintenance Association 2</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;2&lt;/ns6:ma-id&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot; xmlns:ns7=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep_etx-2&quot; xmlns:ns8=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service_etx-2&quot; xmlns:ns9=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service-dest-ne_etx-2&quot; message-id=&quot;urn:uuid:be3ae94d-585f-40d6-b232-7bcaad2d81d3&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;2&lt;/ns6:ma-id&gt;
+                &lt;ns6:name&gt;
+                  &lt;ns6:string&gt;
+                    &lt;ns6:ma-name-string&gt;FA/VLXP/303804//SN/&lt;/ns6:ma-name-string&gt;
+                  &lt;/ns6:string&gt;
+                &lt;/ns6:name&gt;
+                &lt;ns7:mep&gt;
+                  &lt;ns7:mep-id&gt;1&lt;/ns7:mep-id&gt;
+                  &lt;ns7:bind&gt;
+                    &lt;ns7:ethernet&gt;
+                      &lt;ns7:port-index&gt;io-1/1&lt;/ns7:port-index&gt;
+                    &lt;/ns7:ethernet&gt;
+                  &lt;/ns7:bind&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-rx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v400_ntoc&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-tx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v400_cton&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:queue&gt;
+                    &lt;ns7:queue-block-id&gt;0/1&lt;/ns7:queue-block-id&gt;
+                    &lt;ns7:select-queue&gt;
+                      &lt;ns7:fixed&gt;
+                        &lt;ns7:queue-id&gt;0&lt;/ns7:queue-id&gt;
+                      &lt;/ns7:fixed&gt;
+                    &lt;/ns7:select-queue&gt;
+                  &lt;/ns7:queue&gt;
+                  &lt;ns7:remote-mep&gt;
+                    &lt;ns7:remote-mep-id&gt;2&lt;/ns7:remote-mep-id&gt;
+                  &lt;/ns7:remote-mep&gt;
+                  &lt;ns7:remote-mep&gt;
+                    &lt;ns7:remote-mep-id&gt;2&lt;/ns7:remote-mep-id&gt;
+                  &lt;/ns7:remote-mep&gt;
+                  &lt;ns7:ccm-priority&gt;5&lt;/ns7:ccm-priority&gt;
+                  &lt;ns7:client-md-level&gt;7&lt;/ns7:client-md-level&gt;
+                  &lt;ns7:shutdown&gt;false&lt;/ns7:shutdown&gt;
+                  &lt;ns8:service&gt;
+                    &lt;ns8:service-id&gt;1&lt;/ns8:service-id&gt;
+                    &lt;ns8:shutdown&gt;false&lt;/ns8:shutdown&gt;
+                    &lt;ns8:delay-threshold&gt;10000&lt;/ns8:delay-threshold&gt;
+                    &lt;ns8:delay-var-threshold&gt;4000&lt;/ns8:delay-var-threshold&gt;
+                    &lt;ns8:classification&gt;
+                      &lt;ns8:priority-bit&gt;5&lt;/ns8:priority-bit&gt;
+                    &lt;/ns8:classification&gt;
+                    &lt;ns8:lmm-interval&gt;100ms&lt;/ns8:lmm-interval&gt;
+                    &lt;ns9:dest-ne&gt;
+                      &lt;ns9:dest-ne-id&gt;1&lt;/ns9:dest-ne-id&gt;
+                      &lt;ns9:delay&gt;
+                        &lt;ns9:delay-type&gt;two-way&lt;/ns9:delay-type&gt;
+                      &lt;/ns9:delay&gt;
+                      &lt;ns9:loss&gt;
+                        &lt;ns9:single-ended-loss-type&gt;
+                          &lt;ns9:slm /&gt;
+                        &lt;/ns9:single-ended-loss-type&gt;
+                      &lt;/ns9:loss&gt;
+                      &lt;ns9:remote&gt;
+                        &lt;ns9:mep-id&gt;2&lt;/ns9:mep-id&gt;
+                      &lt;/ns9:remote&gt;
+                      &lt;ns9:delay-measurement-bin&gt;FD_PT1_PLATINUM_BIN&lt;/ns9:delay-measurement-bin&gt;
+                      &lt;ns9:delay-var-measurement-bin&gt;IFDV_PT1_PLATINUM_BIN&lt;/ns9:delay-var-measurement-bin&gt;
+                      &lt;ns9:pm-collection&gt;
+                        &lt;ns9:collection-mode&gt;
+                          &lt;ns9:interval&gt;
+                            &lt;ns9:seconds&gt;900&lt;/ns9:seconds&gt;
+                          &lt;/ns9:interval&gt;
+                        &lt;/ns9:collection-mode&gt;
+                      &lt;/ns9:pm-collection&gt;
+                    &lt;/ns9:dest-ne&gt;
+                  &lt;/ns8:service&gt;
+                &lt;/ns7:mep&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>26</td>
+                        <td>Get Y1564 Test Profiles</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(26)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-26" class="log-storage">
+                                <h3 style="margin-top:0;">Get Y1564 Test Profiles</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-test_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-test-y1564_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:test&gt;
+          &lt;ns4:y1564 /&gt;
+        &lt;/ns3:test&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-test_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-test-y1564_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-test-y1564-generator_etx-2&quot; message-id=&quot;urn:uuid:12a4c4b5-91d8-453a-a0f7-6a5781f57bf6&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:test&gt;
+          &lt;ns4:y1564&gt;
+            &lt;ns4:profile&gt;
+              &lt;ns4:name&gt;FA/VLXP/303804//SN/&lt;/ns4:name&gt;
+              &lt;ns4:round-trip-thresholds&gt;
+                &lt;ns4:flr&gt;2000&lt;/ns4:flr&gt;
+                &lt;ns4:ftd&gt;10000&lt;/ns4:ftd&gt;
+                &lt;ns4:fdv&gt;4000&lt;/ns4:fdv&gt;
+              &lt;/ns4:round-trip-thresholds&gt;
+              &lt;ns4:scope&gt;
+                &lt;ns4:configuration /&gt;
+                &lt;ns4:performance /&gt;
+              &lt;/ns4:scope&gt;
+              &lt;ns4:performance-duration&gt;
+                &lt;ns4:custom&gt;
+                  &lt;ns4:custom-min&gt;60&lt;/ns4:custom-min&gt;
+                &lt;/ns4:custom&gt;
+              &lt;/ns4:performance-duration&gt;
+            &lt;/ns4:profile&gt;
+            &lt;ns5:generator&gt;
+              &lt;ns5:name&gt;FA/VLXP/303804//SN/&lt;/ns5:name&gt;
+              &lt;ns5:test-profile&gt;FA/VLXP/303804//SN/&lt;/ns5:test-profile&gt;
+              &lt;ns5:bind /&gt;
+            &lt;/ns5:generator&gt;
+          &lt;/ns4:y1564&gt;
+        &lt;/ns3:test&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>27</td>
+                        <td>Get Y1564 Test Profile FA/VLXP/303804//SN/</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(27)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-27" class="log-storage">
+                                <h3 style="margin-top:0;">Get Y1564 Test Profile FA/VLXP/303804//SN/</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-test_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-test-y1564_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:test&gt;
+          &lt;ns4:y1564&gt;
+            &lt;ns4:profile&gt;
+              &lt;ns4:name&gt;FA/VLXP/303804//SN/&lt;/ns4:name&gt;
+            &lt;/ns4:profile&gt;
+          &lt;/ns4:y1564&gt;
+        &lt;/ns3:test&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-test_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-test-y1564_etx-2&quot; message-id=&quot;urn:uuid:08b414b5-e546-4455-b32b-0227faef58b7&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:test&gt;
+          &lt;ns4:y1564&gt;
+            &lt;ns4:profile&gt;
+              &lt;ns4:name&gt;FA/VLXP/303804//SN/&lt;/ns4:name&gt;
+              &lt;ns4:round-trip-thresholds&gt;
+                &lt;ns4:flr&gt;2000&lt;/ns4:flr&gt;
+                &lt;ns4:ftd&gt;10000&lt;/ns4:ftd&gt;
+                &lt;ns4:fdv&gt;4000&lt;/ns4:fdv&gt;
+              &lt;/ns4:round-trip-thresholds&gt;
+              &lt;ns4:scope&gt;
+                &lt;ns4:configuration /&gt;
+                &lt;ns4:performance /&gt;
+              &lt;/ns4:scope&gt;
+              &lt;ns4:performance-duration&gt;
+                &lt;ns4:custom&gt;
+                  &lt;ns4:custom-min&gt;60&lt;/ns4:custom-min&gt;
+                &lt;/ns4:custom&gt;
+              &lt;/ns4:performance-duration&gt;
+            &lt;/ns4:profile&gt;
+          &lt;/ns4:y1564&gt;
+        &lt;/ns3:test&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>28</td>
+                        <td>Edit-Config: Create Y1564 Test Profile and Generator</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(28)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-28" class="log-storage">
+                                <h3 style="margin-top:0;">Edit-Config: Create Y1564 Test Profile and Generator</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:edit-config xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-test_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-test-y1564_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-test-y1564-generator_etx-2&quot;&gt;
+  &lt;ns0:target&gt;
+    &lt;ns0:running /&gt;
+  &lt;/ns0:target&gt;
+  &lt;ns0:config&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:test&gt;
+          &lt;ns4:y1564&gt;
+            &lt;ns4:profile&gt;
+              &lt;ns4:name&gt;FA/VLXP/303804//SN/&lt;/ns4:name&gt;
+              &lt;ns4:round-trip-thresholds&gt;
+                &lt;ns4:flr&gt;2000&lt;/ns4:flr&gt;
+                &lt;ns4:ftd&gt;10000&lt;/ns4:ftd&gt;
+                &lt;ns4:fdv&gt;4000&lt;/ns4:fdv&gt;
+                &lt;ns4:availability&gt;9990&lt;/ns4:availability&gt;
+              &lt;/ns4:round-trip-thresholds&gt;
+              &lt;ns4:scope&gt;
+                &lt;ns4:configuration /&gt;
+                &lt;ns4:performance /&gt;
+              &lt;/ns4:scope&gt;
+              &lt;ns4:performance-duration&gt;
+                &lt;ns4:custom&gt;
+                  &lt;ns4:custom-min&gt;60&lt;/ns4:custom-min&gt;
+                &lt;/ns4:custom&gt;
+              &lt;/ns4:performance-duration&gt;
+            &lt;/ns4:profile&gt;
+            &lt;ns5:generator&gt;
+              &lt;ns5:name&gt;FA/VLXP/303804//SN/&lt;/ns5:name&gt;
+              &lt;ns5:test-profile&gt;FA/VLXP/303804//SN/&lt;/ns5:test-profile&gt;
+            &lt;/ns5:generator&gt;
+          &lt;/ns4:y1564&gt;
+        &lt;/ns3:test&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:config&gt;
+&lt;/ns0:edit-config&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;urn:uuid:5bab5d65-65d1-4ec9-82f0-217af3107568&quot;&gt;
+  &lt;ns0:ok /&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-failed">
+                        <td>29</td>
+                        <td>Activate Y1564 Test Generator FA/VLXP/303804//SN/</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-failed">FAILED</span>
+                            <div class="error-inline">Error: MEP or service have not been found</div>
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(29)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-29" class="log-storage">
+                                <h3 style="margin-top:0;">Activate Y1564 Test Generator FA/VLXP/303804//SN/</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-failed">FAILED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;rpc xmlns=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; message-id=&quot;23&quot;&gt;
+  &lt;activate xmlns=&quot;http://rad.com/ns/yang/rad-configure-test-y1564-generator_etx-2&quot;&gt;
+    &lt;name&gt;FA/VLXP/303804//SN/&lt;/name&gt;
+  &lt;/activate&gt;
+&lt;/rpc&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;Element {urn:ietf:params:xml:ns:netconf:base:1.0}rpc-error at 0x2911dc938c0&gt;</pre>
+                                
+                                <div class="error-detail-box"><strong>Error Details:</strong><br>MEP or service have not been found</div>
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>30</td>
+                        <td>Get CFM Maintenance Association 2 (Second Time)</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(30)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-30" class="log-storage">
+                                <h3 style="margin-top:0;">Get CFM Maintenance Association 2 (Second Time)</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;2&lt;/ns6:ma-id&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-oam_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md_etx-2&quot; xmlns:ns6=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma_etx-2&quot; xmlns:ns7=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep_etx-2&quot; xmlns:ns8=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service_etx-2&quot; xmlns:ns9=&quot;http://rad.com/ns/yang/rad-configure-oam-cfm-md-ma-mep-service-dest-ne_etx-2&quot; message-id=&quot;urn:uuid:843725f8-9378-4dd7-8872-097a109dc990&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:oam&gt;
+          &lt;ns4:cfm&gt;
+            &lt;ns5:md&gt;
+              &lt;ns5:md-id&gt;1&lt;/ns5:md-id&gt;
+              &lt;ns6:ma&gt;
+                &lt;ns6:ma-id&gt;2&lt;/ns6:ma-id&gt;
+                &lt;ns6:name&gt;
+                  &lt;ns6:string&gt;
+                    &lt;ns6:ma-name-string&gt;FA/VLXP/303804//SN/&lt;/ns6:ma-name-string&gt;
+                  &lt;/ns6:string&gt;
+                &lt;/ns6:name&gt;
+                &lt;ns7:mep&gt;
+                  &lt;ns7:mep-id&gt;1&lt;/ns7:mep-id&gt;
+                  &lt;ns7:bind&gt;
+                    &lt;ns7:ethernet&gt;
+                      &lt;ns7:port-index&gt;io-1/1&lt;/ns7:port-index&gt;
+                    &lt;/ns7:ethernet&gt;
+                  &lt;/ns7:bind&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-rx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v400_ntoc&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:flow&gt;
+                    &lt;ns7:type&gt;uni-direction-tx&lt;/ns7:type&gt;
+                    &lt;ns7:name&gt;v400_cton&lt;/ns7:name&gt;
+                  &lt;/ns7:flow&gt;
+                  &lt;ns7:queue&gt;
+                    &lt;ns7:queue-block-id&gt;0/1&lt;/ns7:queue-block-id&gt;
+                    &lt;ns7:select-queue&gt;
+                      &lt;ns7:fixed&gt;
+                        &lt;ns7:queue-id&gt;0&lt;/ns7:queue-id&gt;
+                      &lt;/ns7:fixed&gt;
+                    &lt;/ns7:select-queue&gt;
+                  &lt;/ns7:queue&gt;
+                  &lt;ns7:remote-mep&gt;
+                    &lt;ns7:remote-mep-id&gt;2&lt;/ns7:remote-mep-id&gt;
+                  &lt;/ns7:remote-mep&gt;
+                  &lt;ns7:remote-mep&gt;
+                    &lt;ns7:remote-mep-id&gt;2&lt;/ns7:remote-mep-id&gt;
+                  &lt;/ns7:remote-mep&gt;
+                  &lt;ns7:ccm-priority&gt;5&lt;/ns7:ccm-priority&gt;
+                  &lt;ns7:client-md-level&gt;7&lt;/ns7:client-md-level&gt;
+                  &lt;ns7:shutdown&gt;false&lt;/ns7:shutdown&gt;
+                  &lt;ns8:service&gt;
+                    &lt;ns8:service-id&gt;1&lt;/ns8:service-id&gt;
+                    &lt;ns8:shutdown&gt;false&lt;/ns8:shutdown&gt;
+                    &lt;ns8:delay-threshold&gt;10000&lt;/ns8:delay-threshold&gt;
+                    &lt;ns8:delay-var-threshold&gt;4000&lt;/ns8:delay-var-threshold&gt;
+                    &lt;ns8:classification&gt;
+                      &lt;ns8:priority-bit&gt;5&lt;/ns8:priority-bit&gt;
+                    &lt;/ns8:classification&gt;
+                    &lt;ns8:lmm-interval&gt;100ms&lt;/ns8:lmm-interval&gt;
+                    &lt;ns9:dest-ne&gt;
+                      &lt;ns9:dest-ne-id&gt;1&lt;/ns9:dest-ne-id&gt;
+                      &lt;ns9:delay&gt;
+                        &lt;ns9:delay-type&gt;two-way&lt;/ns9:delay-type&gt;
+                      &lt;/ns9:delay&gt;
+                      &lt;ns9:loss&gt;
+                        &lt;ns9:single-ended-loss-type&gt;
+                          &lt;ns9:slm /&gt;
+                        &lt;/ns9:single-ended-loss-type&gt;
+                      &lt;/ns9:loss&gt;
+                      &lt;ns9:remote&gt;
+                        &lt;ns9:mep-id&gt;2&lt;/ns9:mep-id&gt;
+                      &lt;/ns9:remote&gt;
+                      &lt;ns9:delay-measurement-bin&gt;FD_PT1_PLATINUM_BIN&lt;/ns9:delay-measurement-bin&gt;
+                      &lt;ns9:delay-var-measurement-bin&gt;IFDV_PT1_PLATINUM_BIN&lt;/ns9:delay-var-measurement-bin&gt;
+                      &lt;ns9:pm-collection&gt;
+                        &lt;ns9:collection-mode&gt;
+                          &lt;ns9:interval&gt;
+                            &lt;ns9:seconds&gt;900&lt;/ns9:seconds&gt;
+                          &lt;/ns9:interval&gt;
+                        &lt;/ns9:collection-mode&gt;
+                      &lt;/ns9:pm-collection&gt;
+                    &lt;/ns9:dest-ne&gt;
+                  &lt;/ns8:service&gt;
+                &lt;/ns7:mep&gt;
+              &lt;/ns6:ma&gt;
+            &lt;/ns5:md&gt;
+          &lt;/ns4:cfm&gt;
+        &lt;/ns3:oam&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+                    <tr class="status-granted">
+                        <td>31</td>
+                        <td>Get Y1564 Test Generator FA/VLXP/303804//SN/</td>
+                        <td><code>Not specified</code></td>
+                        <td>
+                            <span class="badge badge-granted">GRANTED</span>
+                            
+                        </td>
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal(31)">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-31" class="log-storage">
+                                <h3 style="margin-top:0;">Get Y1564 Test Generator FA/VLXP/303804//SN/</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge badge-granted">GRANTED</span>
+                                </div>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:get xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-test_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-test-y1564_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-test-y1564-generator_etx-2&quot;&gt;
+  &lt;ns0:filter type=&quot;subtree&quot;&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:test&gt;
+          &lt;ns4:y1564&gt;
+            &lt;ns5:generator&gt;
+              &lt;ns5:name&gt;FA/VLXP/303804//SN/&lt;/ns5:name&gt;
+            &lt;/ns5:generator&gt;
+          &lt;/ns4:y1564&gt;
+        &lt;/ns3:test&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:filter&gt;
+&lt;/ns0:get&gt;</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>&lt;ns0:rpc-reply xmlns:ns0=&quot;urn:ietf:params:xml:ns:netconf:base:1.0&quot; xmlns:ns1=&quot;http://rad.com/ns/yang/rad-root_etx-2&quot; xmlns:ns2=&quot;http://rad.com/ns/yang/rad-configure_etx-2&quot; xmlns:ns3=&quot;http://rad.com/ns/yang/rad-configure-test_etx-2&quot; xmlns:ns4=&quot;http://rad.com/ns/yang/rad-configure-test-y1564_etx-2&quot; xmlns:ns5=&quot;http://rad.com/ns/yang/rad-configure-test-y1564-generator_etx-2&quot; message-id=&quot;urn:uuid:80b6d570-d9a6-4fa9-b197-595bbe54412f&quot; last-modified=&quot;1970-01-01T00:01:17Z&quot;&gt;
+  &lt;ns0:data&gt;
+    &lt;ns1:root&gt;
+      &lt;ns2:configure&gt;
+        &lt;ns3:test&gt;
+          &lt;ns4:y1564&gt;
+            &lt;ns5:generator&gt;
+              &lt;ns5:name&gt;FA/VLXP/303804//SN/&lt;/ns5:name&gt;
+              &lt;ns5:test-profile&gt;FA/VLXP/303804//SN/&lt;/ns5:test-profile&gt;
+              &lt;ns5:bind /&gt;
+            &lt;/ns5:generator&gt;
+          &lt;/ns4:y1564&gt;
+        &lt;/ns3:test&gt;
+      &lt;/ns2:configure&gt;
+    &lt;/ns1:root&gt;
+  &lt;/ns0:data&gt;
+&lt;/ns0:rpc-reply&gt;</pre>
+                                
+                                
+                            </div>
+                        </td>
+                    </tr>
+            
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Shared Modal -->
+    <div id="log-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <div id="modal-body-content">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+    
+</body>
+</html>
