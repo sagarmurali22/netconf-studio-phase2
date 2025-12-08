@@ -9,7 +9,7 @@ import os
 import argparse
 import getpass
 import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 
 from nacm_testing.client import NETCONFClient
 from nacm_testing.test_runner import TestRunner
@@ -22,10 +22,13 @@ from nacm_testing import html_report_generator
 # Loaded from config.ini on startup
 SETTINGS = {}
 
-# Global Connection Settings
-# Global Connection Settings
-# Loaded from config.ini on startup
-SETTINGS = {}
+# Predefined Customer Suites
+CUSTOMER_MAP = {
+    "1": {"name": "AT&T", "file": "AT&T_rpc.xml"},
+    "2": {"name": "Frontier", "file": "frontier_rpc.xml"},
+    "3": {"name": "Orange", "file": "orange_rpc.xml"},
+    # 4 is Custom
+}
 
 def setup_logging(log_level: str = "INFO"):
     """
@@ -56,6 +59,16 @@ def pause():
     """Pause execution until user presses Enter."""
     input("\nPress Enter to continue...")
 
+def validate_xml_file(path: str) -> bool:
+    """Validate that the XML file exists and is readable."""
+    if not os.path.exists(path):
+        print(f"Error: File not found: {path}")
+        return False
+    if not os.path.isfile(path):
+        print(f"Error: Not a file: {path}")
+        return False
+    return True
+
 def get_client() -> Optional[NETCONFClient]:
     """
     Create and connect a NETCONF client using global settings.
@@ -81,6 +94,175 @@ def get_client() -> Optional[NETCONFClient]:
     else:
         print("Connection failed.")
         return None
+
+def get_customer_choice() -> Tuple[str, str]:
+    """
+    Prompt user to select a customer.
+    Returns: (Customer Name, XML File Path)
+    """
+    while True:
+        clear_screen()
+        print_header("SELECT CUSTOMER SUITE")
+        print("1. AT&T")
+        print("2. Frontier")
+        print("3. Orange (Coming Soon)")
+        print("4. Other (Custom File)")
+        print("5. Back")
+        print("-" * 40)
+        
+        choice = input("Enter choice: ").strip()
+        
+        if choice in CUSTOMER_MAP:
+            mapping = CUSTOMER_MAP[choice]
+            return mapping["name"], mapping["file"]
+        elif choice == "4":
+            path = input("Enter path to XML file: ").strip()
+            return "Custom", path
+        elif choice == "5":
+            return "", ""
+        else:
+            print("Invalid option.")
+            pause()
+
+def run_test_suite_logic(xml_file: str, customer_name: str):
+    """
+    Core logic to run a test suite and generate reports.
+    """
+    if not validate_xml_file(xml_file):
+        pause()
+        return
+
+    client = get_client()
+    if not client:
+        pause()
+        return
+
+    try:
+        print(f"\nLoading tests from {xml_file}...")
+        test_cases = load_tests(xml_file_path=xml_file, use_xml=True)
+        
+        if not test_cases:
+            print("No test cases found in file.")
+            pause()
+            return
+
+        runner = TestRunner(client)
+        print(f"Executing {len(test_cases)} test cases for {customer_name}...")
+        
+        results = runner.run_tests(test_cases)
+        
+        # Display Console Summary
+        reporter = TestReporter()
+        print("\n" + reporter.format_summary(results))
+        
+        # Automatic HTML Report Generation
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        report_file = f"test_report_{timestamp}.html"
+        
+        device_str = f"{SETTINGS.get('host', 'Unknown')}:{SETTINGS.get('port', '830')}"
+        
+        context = {
+            "customer": customer_name,
+            "suite": os.path.basename(xml_file),
+            "device": device_str,
+            "user": SETTINGS.get('username', 'Unknown')
+        }
+
+        try:
+            print(f"\nGenerating HTML report: {report_file}...")
+            path = html_report_generator.generate_html_report(results, report_file, context)
+            reporter.print_html_path(path)
+        except Exception as e:
+            print(f"Error generating HTML report: {e}")
+        
+    except Exception as e:
+        logging.error(f"Error running tests: {e}")
+        print(f"\nAn error occurred: {e}")
+    finally:
+        client.close_session()
+        pause()
+
+def run_single_rpc():
+    """
+    Menu to select and run a single RPC test case.
+    """
+    customer_name, xml_file = get_customer_choice()
+    if not customer_name:  # User went back
+        return
+        
+    if not validate_xml_file(xml_file):
+        pause()
+        return
+
+    try:
+        tests = load_tests(xml_file_path=xml_file, use_xml=True)
+        if not tests:
+            print("No tests found.")
+            pause()
+            return
+
+        while True:
+            clear_screen()
+            print_header(f"RUN SINGLE RPC ({customer_name})")
+            # List RPCs
+            for i, test in enumerate(tests, 1):
+                print(f"{i}. {test.get('name', 'Unnamed')}")
+            
+            print("-" * 40)
+            print("0. Back")
+            
+            try:
+                idx_str = input("Select RPC number: ").strip()
+                idx = int(idx_str)
+                if idx == 0:
+                    break
+                if idx < 1 or idx > len(tests):
+                    print("Invalid selection.")
+                    pause()
+                    continue
+                
+                selected_test = tests[idx - 1]
+                
+                # Execute Single RPC
+                client = get_client()
+                if not client:
+                    pause()
+                    continue
+                
+                try:
+                    runner = TestRunner(client)
+                    print(f"\nExecuting: {selected_test.get('name')}...")
+                    result = runner.run_test(selected_test)
+                    
+                    # Console Output
+                    reporter = TestReporter()
+                    print("\n" + reporter.format_single_result(result))
+                    
+                    # Automatic Single Report
+                    timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+                    report_file = f"single_test_report_{timestamp}.html"
+                    
+                    device_str = f"{SETTINGS.get('host', 'Unknown')}:{SETTINGS.get('port', '830')}"
+                    context = {
+                        "customer": customer_name,
+                        "suite": os.path.basename(xml_file),
+                        "device": device_str,
+                        "user": SETTINGS.get('username', 'Unknown')
+                    }
+                    path = html_report_generator.generate_html_report([result], report_file, context)
+                    reporter.print_html_path(path)
+                    
+                finally:
+                    client.close_session()
+                    pause()
+                    
+            except ValueError:
+                print("Invalid input.")
+                pause()
+                
+    except Exception as e:
+        print(f"Error loading/running test: {e}")
+        pause()
 
 def connection_menu():
     """Display and handle connection settings menu."""
@@ -121,164 +303,14 @@ def connection_menu():
             print("Invalid option.")
             pause()
 
-def run_test_file(xml_file: str):
-    """
-    Run all tests from a specific XML file.
-    Args:
-        xml_file: Path to the XML test file.
-    """
-    if not os.path.exists(xml_file):
-        print(f"Error: File not found: {xml_file}")
-        pause()
-        return
-
-    client = get_client()
-    if not client:
-        pause()
-        return
-
-    try:
-        print(f"\nLoading tests from {xml_file}...")
-        test_cases = load_tests(xml_file_path=xml_file, use_xml=True)
-        
-        if not test_cases:
-            print("No test cases found in file.")
-            return
-
-        runner = TestRunner(client)
-        print(f"Executing {len(test_cases)} test cases...")
-        
-        results = runner.run_tests(test_cases)
-        
-        # Display Summary
-        reporter = TestReporter()
-        print("\n" + reporter.format_summary(results))
-        
-        # Automatic HTML Report Generation
-        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        report_file = f"test_report_{timestamp}.html"
-        
-        # Determine Context
-        customer = "Unknown"
-        if "AT&T" in xml_file:
-            customer = "AT&T"
-        elif "frontier" in xml_file.lower():
-            customer = "Frontier"
-            
-        device_str = f"{SETTINGS.get('host', 'Unknown')}:{SETTINGS.get('port', '830')}"
-        
-        context = {
-            "customer": customer,
-            "suite": os.path.basename(xml_file),
-            "device": device_str,
-            "user": SETTINGS.get('username', 'Unknown')
-        }
-
-        try:
-            print(f"\nGenerating HTML report: {report_file}...")
-            path = html_report_generator.generate_html_report(results, report_file, context)
-            reporter.print_html_path(path)
-        except Exception as e:
-            print(f"Error generating HTML report: {e}")
-        
-    except Exception as e:
-        logging.error(f"Error running tests: {e}")
-        print(f"\nAn error occurred: {e}")
-    finally:
-        client.close_session()
-        pause()
-
-def run_single_rpc():
-    """
-    Menu to select and run a single RPC test case.
-    """
-    while True:
-        clear_screen()
-        print_header("RUN SINGLE RPC")
-        print("Select RPC Source:")
-        print("1. AT&T RPCs")
-        print("2. Frontier RPCs")
-        print("3. Back")
-        print("-" * 40)
-        
-        source_choice = input("Enter choice: ").strip()
-        
-        xml_file = ""
-        if source_choice == "1":
-            xml_file = "AT&T_rpc.xml"
-        elif source_choice == "2":
-            xml_file = "frontier_rpc.xml"
-        elif source_choice == "3":
-            return
-        else:
-            continue
-            
-        if not os.path.exists(xml_file):
-            print(f"Error: File {xml_file} not found.")
-            pause()
-            continue
-            
-        # Load tests to list names
-        try:
-            tests = load_tests(xml_file_path=xml_file, use_xml=True)
-            if not tests:
-                print("No tests found.")
-                pause()
-                continue
-                
-            # Allow user to select a test
-            print(f"\nAvailable RPCs in {xml_file}:")
-            for i, test in enumerate(tests, 1):
-                print(f"{i}. {test.get('name', 'Unnamed')}")
-            
-            print("-" * 40)
-            try:
-                idx_str = input("Select RPC number (or 0 to cancel): ").strip()
-                idx = int(idx_str)
-                if idx == 0:
-                    continue
-                if idx < 1 or idx > len(tests):
-                    print("Invalid selection.")
-                    pause()
-                    continue
-                
-                selected_test = tests[idx - 1]
-                
-                # Run the selected test
-                client = get_client()
-                if not client:
-                    pause()
-                    continue
-                
-                try:
-                    runner = TestRunner(client)
-                    print(f"\nExecuting: {selected_test.get('name')}...")
-                    result = runner.run_test(selected_test)
-                    
-                    # Print Detailed Result using Reporter
-                    reporter = TestReporter()
-                    print("\n" + reporter.format_single_result(result))
-                    
-                finally:
-                    client.close_session()
-                    pause()
-                    
-            except ValueError:
-                print("Invalid input.")
-                pause()
-                
-        except Exception as e:
-            print(f"Error loading/running test: {e}")
-            pause()
-
 def main_menu():
     """Display and handle the main menu."""
     while True:
         clear_screen()
         print_header("NETCONF STUDIO v1.0")
-        print("1. Run AT&T RPC Tests")
-        print("2. Run Frontier RPC Tests")
-        print("3. Run Single RPC")
+        print("1. Run Customer Test Suite")
+        print("2. Run Single RPC")
+        print("3. Run Custom Test File")
         print("4. Connection Settings")
         print("5. Exit")
         print("-" * 40)
@@ -286,13 +318,30 @@ def main_menu():
         choice = input("Enter choice: ").strip()
         
         if choice == "1":
-            run_test_file("AT&T_rpc.xml")
+            # Run Customer Test Suite
+            name, file = get_customer_choice()
+            if name and file:
+                run_test_suite_logic(file, name)
+                
         elif choice == "2":
-            run_test_file("frontier_rpc.xml")
-        elif choice == "3":
+            # Run Single RPC
             run_single_rpc()
+            
+        elif choice == "3":
+            # Run Custom Test File
+            clear_screen()
+            print_header("RUN CUSTOM TEST FILE")
+            path = input("Enter path to XML file: ").strip()
+            if path:
+                # Basic check, defaulting customer name to Custom
+                if validate_xml_file(path):
+                    run_test_suite_logic(path, "Custom")
+                else:
+                    pause()
+                    
         elif choice == "4":
             connection_menu()
+            
         elif choice == "5":
             print("Exiting...")
             sys.exit(0)
@@ -327,12 +376,12 @@ def main():
     if args.username: SETTINGS["username"] = args.username
     if args.password: SETTINGS["password"] = args.password
 
-    # If test file is provided via CLI, run it directly (Headless / Automation mode)
+    # Headless mode
     if args.test_file:
-        run_test_file(args.test_file)
+        run_test_suite_logic(args.test_file, "Automated")
         sys.exit(0)
         
-    # Otherwise, start Interactive Menu
+    # Interactive Menu
     try:
         main_menu()
     except KeyboardInterrupt:
