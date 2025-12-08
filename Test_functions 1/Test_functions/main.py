@@ -8,6 +8,7 @@ import sys
 import os
 import argparse
 import getpass
+import datetime
 from typing import Optional, List, Dict, Any
 
 from nacm_testing.client import NETCONFClient
@@ -15,6 +16,7 @@ from nacm_testing.test_runner import TestRunner
 from nacm_testing.reporter import TestReporter
 from nacm_testing.tests import load_tests
 from nacm_testing import config_loader
+from nacm_testing import html_report_generator
 
 # Global Connection Settings
 # Loaded from config.ini on startup
@@ -151,6 +153,32 @@ def run_test_file(xml_file: str):
         # Display Summary
         reporter = TestReporter()
         print("\n" + reporter.format_summary(results))
+        
+        # Automatic HTML Report Generation
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        report_file = f"test_report_{timestamp}.html"
+        
+        # Determine Context
+        customer = "Unknown"
+        if "AT&T" in xml_file:
+            customer = "AT&T"
+        elif "frontier" in xml_file.lower():
+            customer = "Frontier"
+            
+        device_str = f"{SETTINGS.get('host', 'Unknown')}:{SETTINGS.get('port', '830')}"
+        
+        context = {
+            "customer": customer,
+            "suite": os.path.basename(xml_file),
+            "device": device_str
+        }
+
+        try:
+            print(f"\nGenerating HTML report: {report_file}...")
+            path = html_report_generator.generate_html_report(results, report_file, context)
+            reporter.print_html_path(path)
+        except Exception as e:
+            print(f"Error generating HTML report: {e}")
         
     except Exception as e:
         logging.error(f"Error running tests: {e}")

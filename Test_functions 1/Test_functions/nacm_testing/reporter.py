@@ -109,3 +109,9 @@ class TestReporter:
             summary.append("-" * 40)
             
         return "\n".join(summary)
+
+    def print_html_path(self, path: str):
+        """
+        Print the location of the generated HTML report.
+        """
+        print(f"\n{Colors.GREEN}HTML report generated at: {path}{Colors.RESET}")
