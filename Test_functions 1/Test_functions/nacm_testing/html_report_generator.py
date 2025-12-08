@@ -28,7 +28,7 @@ def generate_html_report(
     Args:
         results: List of test result dictionaries.
         output_file: Path to save the HTML file.
-        context: Optional dictionary with 'customer', 'suite', 'device'.
+        context: Optional dictionary with 'customer', 'suite', 'device', 'user'.
         
     Returns:
         Absolute path to the generated file.
@@ -39,6 +39,7 @@ def generate_html_report(
     customer = html.escape(ctx.get('customer', 'Unknown'))
     suite = html.escape(ctx.get('suite', 'Unknown'))
     device = html.escape(ctx.get('device', 'Unknown'))
+    user = html.escape(ctx.get('user', 'Unknown'))
     
     # Calculate Summary Stats
     total = len(results)
@@ -63,7 +64,7 @@ def generate_html_report(
             color: #333;
         }}
         .container {{
-            max-width: 1400px; /* Increased for better full-width experience */
+            max-width: 1400px;
             margin: 0 auto;
             background-color: #fff;
             padding: 20px;
@@ -74,9 +75,12 @@ def generate_html_report(
             border-bottom: 2px solid #eee;
             margin-bottom: 20px;
             padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }}
         h1 {{ margin: 0; color: #2c3e50; }}
-        .meta {{ color: #7f8c8d; font-size: 0.9em; margin-top: 5px; }}
+        .meta {{ color: #7f8c8d; font-size: 0.9em; }}
         
         .context-box {{
             background-color: #f8f9fa;
@@ -120,38 +124,47 @@ def generate_html_report(
         .card h2 {{ margin: 0; font-size: 2.5em; }}
         .card p {{ margin: 5px 0 0 0; opacity: 0.9; }}
 
-        /* Action Buttons */
-        .actions {{
+        /* Filter Buttons & Actions */
+        .controls {{
             margin-bottom: 15px;
-            text-align: right;
+            display: flex;
+            justify-content: spave-between;
+            flex-wrap: wrap;
+            gap: 10px;
         }}
-        .btn {{
-            background-color: #3498db;
-            color: white;
+        .filters {{
+            flex-grow: 1;
+        }}
+        .filter-btn {{
+            background-color: #e0e0e0;
             border: none;
             padding: 8px 15px;
-            border-radius: 4px;
+            border-radius: 20px;
             cursor: pointer;
             font-size: 0.9em;
-            margin-left: 10px;
+            margin-right: 5px;
+            color: #555;
+            transition: all 0.2s;
         }}
-        .btn:hover {{ background-color: #2980b9; }}
-        .btn-secondary {{ background-color: #95a5a6; }}
-        .btn-secondary:hover {{ background-color: #7f8c8d; }}
-
+        .filter-btn:hover {{ background-color: #d0d0d0; }}
+        .filter-btn.active {{
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }}
+        
         /* Table Styles */
         table {{
             width: 100%;
             border-collapse: collapse;
-            margin-top: 10px;
-            table-layout: fixed; /* Helps with layout stability */
+            table-layout: fixed;
         }}
         th, td {{
             padding: 12px 15px;
             text-align: left;
             border-bottom: 1px solid #e5e5e5;
             word-wrap: break-word;
-            vertical-align: top; /* Ensure alignment */
+            vertical-align: top;
         }}
         th {{
             background-color: #f8f9fa;
@@ -162,9 +175,6 @@ def generate_html_report(
         /* Striping */
         tbody tr:nth-child(even) {{
             background-color: #f9f9f9;
-        }}
-        tbody tr:hover {{
-            background-color: #f1f1f1;
         }}
         
         /* Badges */
@@ -181,35 +191,60 @@ def generate_html_report(
         .badge-denied {{ background-color: #c0392b; }}
         .badge-failed {{ background-color: #f39c12; }}
         
-        /* Details Section */
-        details {{
-            display: block;
+        /* Modal Styles */
+        .modal-overlay {{
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
             width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
         }}
-        summary {{
-            color: #3498db;
-            font-weight: 500;
+        .modal-content {{
+            background-color: white;
+            padding: 25px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }}
+        .close-modal {{
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1.5em;
             cursor: pointer;
-            outline: none;
-            margin-bottom: 5px;
+            color: #999;
+            background: none;
+            border: none;
         }}
+        .close-modal:hover {{ color: #333; }}
         
-        /* Log Panel - Full Width styling */
-        .log-panel {{
-            width: 100%;
-            max-width: 100%;
-            overflow-x: auto;
-            background-color: #f8f9fa;
+        .view-log-btn {{
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 6px 12px;
             border-radius: 4px;
-            margin-top: 10px;
-            border-left: 4px solid #3498db;
-            box-sizing: border-box;
-            padding: 15px;
+            cursor: pointer;
+            font-size: 0.85em;
         }}
+        .view-log-btn:hover {{ background-color: #2980b9; }}
         
+        /* Hidden content for modal */
+        .log-storage {{ display: none; }}
+        
+        /* Log Content Styling */
         pre {{
-            white-space: pre-wrap;       /* Wrap text */
-            word-wrap: break-word;       /* Break long words */
+            white-space: pre-wrap;
+            word-wrap: break-word;
             overflow-x: auto;
             max-width: 100%;
             border-radius: 6px;
@@ -242,10 +277,7 @@ def generate_html_report(
             vertical-align: middle;
             transition: all 0.2s;
         }}
-        .copy-btn:hover {{
-            background-color: #d0d0d0;
-            border-color: #bbb;
-        }}
+        .copy-btn:hover {{ background-color: #d0d0d0; }}
         
         .error-inline {{
             color: #c0392b;
@@ -269,10 +301,13 @@ def generate_html_report(
         
         /* Column Widths */
         .col-id {{ width: 60px; }}
-        .col-name {{ width: 25%; }}
-        .col-exp {{ width: 12%; }}
-        .col-status {{ width: 18%; }}
-        .col-details {{ width: auto; }}
+        .col-name {{ width: 35%; }}
+        .col-exp {{ width: 15%; }}
+        .col-status {{ width: 20%; }}
+        .col-actions {{ width: 100px; text-align: center; }}
+        
+        /* Visibility Classes */
+        .hidden-row {{ display: none; }}
         
     </style>
     <script>
@@ -281,26 +316,90 @@ def generate_html_report(
         if (!el) return;
         const text = el.innerText;
         navigator.clipboard.writeText(text).then(function() {{
-            // Optional: visual feedback
+            // alert('Copied!');
         }}, function(err) {{
             console.error('Could not copy text: ', err);
         }});
     }}
     
-    function expandAll() {{
-        document.querySelectorAll('details').forEach(d => d.open = true);
+    // Modal Logic
+    function openModal(id) {{
+        const content = document.getElementById('log-' + id).innerHTML;
+        const modalBody = document.getElementById('modal-body-content');
+        modalBody.innerHTML = content;
+        
+        // Update IDs in the modal to ensure unique IDs for copy buttons work? 
+        // Actually copyToClipboard uses the ID passed to it.
+        // We need to ensure the copied IDs inside the modal are valid. 
+        // Since we copy HTML, IDs are duplicated. 
+        // Fix: Update IDs in the cloned content or just rely on text mapping.
+        // EASIER: The copyToClipboard implementation inside the stored HTML uses unique IDs (req-1, res-1).
+        // Since the original hidden div is NOT visible, duplicate IDs strictly speaking exist but 
+        // `document.getElementById` returns the first one (hidden). 
+        // We must ensure the Modal uses NEW IDs or we search relative to the button.
+        
+        // Better Approach for Copy in Modal:
+        // rewrite the onclicks or find siblings.
+        // Let's rely on a helper that finds the PRE relative to the button.
+        
+        document.getElementById('log-modal').style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // prevent scrolling background
     }}
     
-    function collapseAll() {{
-        document.querySelectorAll('details').forEach(d => d.open = false);
+    function copySiblingPre(btn) {{
+        // Assumes Structure: <div>... <button>...</div> <pre>...</pre>
+        // The PRE is the next element after the parent DIV of the button.
+        const parentDiv = btn.parentElement;
+        const pre = parentDiv.nextElementSibling;
+        if (pre && pre.tagName === 'PRE') {{
+            navigator.clipboard.writeText(pre.innerText);
+            const originalText = btn.innerText;
+            btn.innerText = 'Copied!';
+            setTimeout(() => btn.innerText = originalText, 1500);
+        }}
+    }}
+    
+    function closeModal() {{
+        document.getElementById('log-modal').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }}
+    
+    // Filter Logic
+    function filterStatus(status, btn) {{
+        // Reset buttons
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        const rows = document.querySelectorAll('tbody tr');
+        rows.forEach(row => {{
+            if (status === 'all') {{
+                row.classList.remove('hidden-row');
+            }} else {{
+                if (row.classList.contains('status-' + status)) {{
+                    row.classList.remove('hidden-row');
+                }} else {{
+                    row.classList.add('hidden-row');
+                }}
+            }}
+        }});
+    }}
+    
+    // Close on overlay click
+    window.onclick = function(event) {{
+        const modal = document.getElementById('log-modal');
+        if (event.target == modal) {{
+            closeModal();
+        }}
     }}
     </script>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>NACM Test Report</h1>
-            <div class="meta">Generated: {timestamp}</div>
+            <div>
+                <h1>NACM Test Report</h1>
+                <div class="meta">Generated: {timestamp}</div>
+            </div>
         </header>
         
         <div class="context-box">
@@ -312,6 +411,9 @@ def generate_html_report(
             </div>
             <div class="context-item">
                 <span class="context-label">Device:</span> {device}
+            </div>
+            <div class="context-item">
+                <span class="context-label">User:</span> {user}
             </div>
         </div>
         
@@ -334,9 +436,13 @@ def generate_html_report(
             </div>
         </div>
         
-        <div class="actions">
-            <button class="btn btn-secondary" onclick="expandAll()">Expand All Logs</button>
-            <button class="btn btn-secondary" onclick="collapseAll()">Collapse All Logs</button>
+        <div class="controls">
+            <div class="filters">
+                <button class="filter-btn active" onclick="filterStatus('all', this)">Show All</button>
+                <button class="filter-btn" onclick="filterStatus('granted', this)">Granted</button>
+                <button class="filter-btn" onclick="filterStatus('denied', this)">Denied</button>
+                <button class="filter-btn" onclick="filterStatus('failed', this)">Failed</button>
+            </div>
         </div>
         
         <h2>Test Details</h2>
@@ -347,7 +453,7 @@ def generate_html_report(
                     <th class="col-name">Name / RPC</th>
                     <th class="col-exp">Expected</th>
                     <th class="col-status">Status</th>
-                    <th class="col-details">Details</th>
+                    <th class="col-actions">Logs</th>
                 </tr>
             </thead>
             <tbody>
@@ -359,15 +465,18 @@ def generate_html_report(
             result_status = str(res.get("result") or "UNKNOWN")
             expected = _safe_escape(res.get("expected_result"), "N/A")
             
-            # Color mapping
+            # CSS Classes & Text
             if result_status == "access-granted":
                 badge_class = "badge-granted"
+                row_class = "status-granted"
                 status_text = "GRANTED"
             elif result_status == "access-denied":
                 badge_class = "badge-denied"
+                row_class = "status-denied"
                 status_text = "DENIED"
             else:
                 badge_class = "badge-failed"
+                row_class = "status-failed"
                 status_text = "FAILED"
 
             # Payloads
@@ -385,20 +494,17 @@ def generate_html_report(
             
             if isinstance(err_info, dict):
                 error_msg = _safe_escape(err_info.get('error_message'))
-                # For inline display, grab first line
                 if error_msg:
                     first_line = error_msg.split('\\n')[0]
-                    # Cap length 
                     if len(first_line) > 60:
                         first_line = first_line[:57] + "..."
                     error_short = first_line
             
-            # IDs for clipboard
-            req_id = f"req-{i}"
-            res_id = f"res-{i}"
+            # We use a RELATIVE strategy for copy buttons in the modal to avoid ID duplications issues
+            # The hidden div content will be cloned into the modal.
             
             html_content += f"""
-                    <tr>
+                    <tr class="{row_class}">
                         <td>{i}</td>
                         <td>{name}</td>
                         <td><code>{expected}</code></td>
@@ -406,25 +512,30 @@ def generate_html_report(
                             <span class="badge {badge_class}">{status_text}</span>
                             {f'<div class="error-inline">Error: {error_short}</div>' if (status_text == "FAILED" and error_short) else ''}
                         </td>
-                        <td>
-                            <details>
-                                <summary>Show Logs</summary>
-                                <div class="log-panel">
-                                    <div>
-                                        <span class="label">RPC Request</span>
-                                        <button class="copy-btn" onclick="copyToClipboard('{req_id}')">Copy</button>
-                                    </div>
-                                    <pre id="{req_id}">{req_payload}</pre>
-                                    
-                                    <div>
-                                        <span class="label">RPC Reply</span>
-                                        <button class="copy-btn" onclick="copyToClipboard('{res_id}')">Copy</button>
-                                    </div>
-                                    <pre id="{res_id}">{reply_payload}</pre>
-                                    
-                                    {f'<div class="error-detail-box"><strong>Error Details:</strong><br>{error_msg}</div>' if error_msg else ''}
+                        <td class="col-actions">
+                            <button class="view-log-btn" onclick="openModal({i})">View Logs</button>
+                            
+                            <!-- Hidden Log Content for Modal -->
+                            <div id="log-{i}" class="log-storage">
+                                <h3 style="margin-top:0;">{name}</h3>
+                                <div style="margin-bottom: 20px;">
+                                    <span class="badge {badge_class}">{status_text}</span>
                                 </div>
-                            </details>
+                                
+                                <div>
+                                    <span class="label">RPC Request</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>{req_payload}</pre>
+                                
+                                <div>
+                                    <span class="label">RPC Reply</span>
+                                    <button class="copy-btn" onclick="copySiblingPre(this)">Copy</button>
+                                </div>
+                                <pre>{reply_payload}</pre>
+                                
+                                {f'<div class="error-detail-box"><strong>Error Details:</strong><br>{error_msg}</div>' if error_msg else ''}
+                            </div>
                         </td>
                     </tr>
             """
@@ -436,6 +547,17 @@ def generate_html_report(
             </tbody>
         </table>
     </div>
+    
+    <!-- Shared Modal -->
+    <div id="log-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">&times;</button>
+            <div id="modal-body-content">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+    
 </body>
 </html>
 """

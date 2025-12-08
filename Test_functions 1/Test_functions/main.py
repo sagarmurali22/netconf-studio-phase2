@@ -170,7 +170,8 @@ def run_test_file(xml_file: str):
         context = {
             "customer": customer,
             "suite": os.path.basename(xml_file),
-            "device": device_str
+            "device": device_str,
+            "user": SETTINGS.get('username', 'Unknown')
         }
 
         try:
