@@ -242,7 +242,7 @@ class TestRunner:
             "expected_result": expected_result if expected_result else "Not specified",
             "actual_result": actual_result,
             "rpc_reply": rpc_result.get("rpc_reply", ""),
-            "raw_rpc_sent": rpc_result.get("raw_rpc_sent", ""),  # The actual RPC sent to device
+            "raw_rpc_sent": rpc_payload if isinstance(rpc_payload, str) and rpc_payload else rpc_result.get("raw_rpc_sent", ""),
             "error_info": rpc_result.get("error_info", {}),
             "result": status,  # Use status: "access-granted", "access-denied", or "failed"
             "rpc_success": rpc_result.get("success", False)

@@ -23,6 +23,26 @@ A comprehensive Python automation framework for validating **NETCONF Access Cont
    pip install -r requirements.txt
    ```
 
+3. **Install Web Dependencies (Optional):**
+   ```bash
+   pip install -r web/requirements.txt
+   ```
+
+## Web Interface
+
+NETCONF Studio now includes a lightweight web interface for easier access to expectations and uploads.
+
+### Running the Web App
+
+From the `Test_functions` directory:
+
+```bash
+uvicorn web.app:app --reload
+```
+
+Access the API at `http://127.0.0.1:8000`.
+Docs: `http://127.0.0.1:8000/docs`.
+
 ## Project Structure
 
 ```
@@ -44,6 +64,9 @@ A comprehensive Python automation framework for validating **NETCONF Access Cont
 ├── RAD_DEVICE_EXAMPLES.md  # RAD device examples
 ├── TROUBLESHOOTING.md      # Connection troubleshooting guide
 ├── VSCODE_SETUP.md         # VS Code setup guide
+├── web/                    # Web application scaffold
+│   ├── app.py              # FastAPI application
+│   └── requirements.txt    # Web dependencies
 └── README.md               # This file
 ```
 

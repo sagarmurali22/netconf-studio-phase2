@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tests>
+    <test>
+        <name>Orange Placeholder Test</name>
+        <description>Placeholder test for verification.</description>
+        <rpc-type>get</rpc-type>
+        <rpc-payload>
+            <filter_xml>
+                <filter xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+                    <interfaces xmlns="urn:ietf:params:xml:ns:yang:ietf-interfaces"/>
+                </filter>
+            </filter_xml>
+        </rpc-payload>
+        <expected-result>ok</expected-result>
+    </test>
+</tests>

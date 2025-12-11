@@ -8,7 +8,7 @@ if defined _OLD_CODEPAGE (
     "%SystemRoot%\System32\chcp.com" 65001 > nul
 )
 
-set "VIRTUAL_ENV=C:\Users\sagar.m\Desktop\netconf studio_cleanup\Test_functions 1\Test_functions\venv"
+set "VIRTUAL_ENV=C:\Users\sagar.m\Desktop\netconf studio_phase-2\Test_functions 1\Test_functions\venv"
 
 if not defined PROMPT set PROMPT=$P$G
 
