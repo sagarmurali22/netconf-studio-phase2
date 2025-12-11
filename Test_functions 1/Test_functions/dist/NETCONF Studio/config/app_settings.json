@@ -1,8 +1,0 @@
-{
-    "visible_customers": [
-        "AT&T",
-        "Frontier",
-        "Orange"
-    ],
-    "enable_custom_rpc": true
-}
